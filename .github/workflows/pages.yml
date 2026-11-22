@@ -39,14 +39,14 @@ jobs:
 
       # builds TypeScript, Rust and Go, runs all 54 shared tests in all four languages
       - name: Build and test all four languages
-        run: ./run_all.sh
+        run: bash run_all.sh
 
       # Rust -> WebAssembly for the browser
       - name: Build WebAssembly
-        run: cargo build --release --target wasm32-unknown-unknown --manifest-path rust/Cargo.toml
+        run: cargo build --release --lib --target wasm32-unknown-unknown --manifest-path rust/Cargo.toml
 
       - name: Assemble site
-        run: ./tools/assemble_site.sh
+        run: bash tools/assemble_site.sh
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
