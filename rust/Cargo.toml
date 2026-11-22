@@ -1,0 +1,17 @@
+[package]
+name = "voca-core"
+version = "1.0.0"
+edition = "2021"
+description = "Voca English-coach core: grammar check, word upgrades, reading-drill scoring, topic coach. Zero dependencies, compiles to WebAssembly."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "voca"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

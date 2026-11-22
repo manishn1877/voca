@@ -1,0 +1,1210 @@
+{
+ "check": [
+  {
+   "in": "yesterday i go to the shop and it was a very good idea",
+   "out": {
+    "corrected": "Yesterday I went to the shop and it was a very good idea",
+    "edits": [
+     {
+      "start": 0,
+      "end": 9,
+      "wrong": "yesterday",
+      "right": "Yesterday",
+      "why": "Start a sentence with a capital letter"
+     },
+     {
+      "start": 10,
+      "end": 11,
+      "wrong": "i",
+      "right": "I",
+      "why": "Always capitalise \"I\""
+     },
+     {
+      "start": 12,
+      "end": 14,
+      "wrong": "go",
+      "right": "went",
+      "why": "Use the past tense with a past time word"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 42,
+      "end": 51,
+      "used": "very good",
+      "better": [
+       "excellent",
+       "superb",
+       "outstanding"
+      ]
+     },
+     {
+      "start": 52,
+      "end": 56,
+      "used": "idea",
+      "better": [
+       "concept",
+       "notion"
+      ]
+     }
+    ],
+    "upgraded": "Yesterday I went to the shop and it was an excellent concept"
+   }
+  },
+  {
+   "in": "She don't likes a apple. They was late and he go home",
+   "out": {
+    "corrected": "She doesn't like an apple. They were late and he goes home",
+    "edits": [
+     {
+      "start": 4,
+      "end": 9,
+      "wrong": "don't",
+      "right": "doesn't",
+      "why": "He/she/it takes doesn't"
+     },
+     {
+      "start": 10,
+      "end": 15,
+      "wrong": "likes",
+      "right": "like",
+      "why": "After does use the base verb"
+     },
+     {
+      "start": 16,
+      "end": 17,
+      "wrong": "a",
+      "right": "an",
+      "why": "Use \"a\" before a consonant sound and \"an\" before a vowel sound"
+     },
+     {
+      "start": 30,
+      "end": 33,
+      "wrong": "was",
+      "right": "were",
+      "why": "Use were with they"
+     },
+     {
+      "start": 46,
+      "end": 48,
+      "wrong": "go",
+      "right": "goes",
+      "why": "He/she/it needs the -s form of the verb"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "She doesn't like an apple. They were late and he goes home"
+   }
+  },
+  {
+   "in": "If I were you I would go. I were happy yesterday",
+   "out": {
+    "corrected": "If I were you I would go. I was happy yesterday",
+    "edits": [
+     {
+      "start": 28,
+      "end": 32,
+      "wrong": "were",
+      "right": "was",
+      "why": "Use was with i"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "If I were you I would go. I was happy yesterday"
+   }
+  },
+  {
+   "in": "did you meet him yesterday? He didn't went there",
+   "out": {
+    "corrected": "Did you meet him yesterday? He didn't go there",
+    "edits": [
+     {
+      "start": 0,
+      "end": 3,
+      "wrong": "did",
+      "right": "Did",
+      "why": "Start a sentence with a capital letter"
+     },
+     {
+      "start": 38,
+      "end": 42,
+      "wrong": "went",
+      "right": "go",
+      "why": "After did use the base verb"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "Did you meet him yesterday? He didn't go there"
+   }
+  },
+  {
+   "in": "i am agree with you and i discuss about the problem",
+   "out": {
+    "corrected": "I agree with you and I discuss the problem",
+    "edits": [
+     {
+      "start": 0,
+      "end": 15,
+      "wrong": "i am agree with",
+      "right": "I agree with",
+      "why": "Agree is a verb, no am"
+     },
+     {
+      "start": 24,
+      "end": 25,
+      "wrong": "i",
+      "right": "I",
+      "why": "Always capitalise \"I\""
+     },
+     {
+      "start": 26,
+      "end": 39,
+      "wrong": "discuss about",
+      "right": "discuss",
+      "why": "Discuss is followed directly by its object"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 35,
+      "end": 42,
+      "used": "problem",
+      "better": [
+       "issue",
+       "challenge"
+      ]
+     }
+    ],
+    "upgraded": "I agree with you and I discuss the issue"
+   }
+  },
+  {
+   "in": "We need to talk about a big problem because of money",
+   "out": {
+    "corrected": "We need to talk about a big problem because of money",
+    "edits": [],
+    "upgrades": [
+     {
+      "start": 11,
+      "end": 21,
+      "used": "talk about",
+      "better": [
+       "discuss",
+       "address"
+      ]
+     },
+     {
+      "start": 24,
+      "end": 27,
+      "used": "big",
+      "better": [
+       "substantial",
+       "considerable"
+      ]
+     },
+     {
+      "start": 28,
+      "end": 35,
+      "used": "problem",
+      "better": [
+       "issue",
+       "challenge"
+      ]
+     },
+     {
+      "start": 36,
+      "end": 46,
+      "used": "because of",
+      "better": [
+       "due to",
+       "owing to"
+      ]
+     },
+     {
+      "start": 47,
+      "end": 52,
+      "used": "money",
+      "better": [
+       "funds",
+       "capital"
+      ]
+     }
+    ],
+    "upgraded": "We need to discuss a substantial issue due to funds"
+   }
+  },
+  {
+   "in": "He is a very old man and I want to use the car",
+   "out": {
+    "corrected": "He is a very old man and I want to use the car",
+    "edits": [],
+    "upgrades": [
+     {
+      "start": 8,
+      "end": 16,
+      "used": "very old",
+      "better": [
+       "ancient",
+       "outdated"
+      ]
+     },
+     {
+      "start": 25,
+      "end": 34,
+      "used": "I want to",
+      "better": [
+       "I would like to",
+       "I wish to"
+      ]
+     }
+    ],
+    "upgraded": "He is an ancient man and I would like to use the car"
+   }
+  },
+  {
+   "in": "I get up at seven and I got a nice job last year",
+   "out": {
+    "corrected": "I got up at seven and I got a nice job last year",
+    "edits": [
+     {
+      "start": 2,
+      "end": 5,
+      "wrong": "get",
+      "right": "got",
+      "why": "Use the past tense with a past time word"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 30,
+      "end": 34,
+      "used": "nice",
+      "better": [
+       "pleasant",
+       "delightful"
+      ]
+     },
+     {
+      "start": 35,
+      "end": 38,
+      "used": "job",
+      "better": [
+       "position",
+       "career"
+      ]
+     }
+    ],
+    "upgraded": "I got up at seven and I got a pleasant position last year"
+   }
+  },
+  {
+   "in": "She have many informations and a lot of stuff",
+   "out": {
+    "corrected": "She has much information and a lot of stuff",
+    "edits": [
+     {
+      "start": 4,
+      "end": 8,
+      "wrong": "have",
+      "right": "has",
+      "why": "He/she/it needs the -s form of the verb"
+     },
+     {
+      "start": 9,
+      "end": 26,
+      "wrong": "many informations",
+      "right": "much information",
+      "why": "Information is uncountable"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 29,
+      "end": 37,
+      "used": "a lot of",
+      "better": [
+       "plenty of",
+       "numerous",
+       "a great deal of"
+      ]
+     },
+     {
+      "start": 38,
+      "end": 43,
+      "used": "stuff",
+      "better": [
+       "belongings",
+       "materials"
+      ]
+     }
+    ],
+    "upgraded": "She has much information and plenty of belongings"
+   }
+  },
+  {
+   "in": "the the cat sat on a umbrella",
+   "out": {
+    "corrected": "The cat sat on an umbrella",
+    "edits": [
+     {
+      "start": 0,
+      "end": 7,
+      "wrong": "the the",
+      "right": "The",
+      "why": "Repeated word"
+     },
+     {
+      "start": 19,
+      "end": 20,
+      "wrong": "a",
+      "right": "an",
+      "why": "Use \"a\" before a consonant sound and \"an\" before a vowel sound"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "The cat sat on an umbrella"
+   }
+  },
+  {
+   "in": "It is an hour drive and a university is near",
+   "out": {
+    "corrected": "It is an hour drive and a university is near",
+    "edits": [],
+    "upgrades": [],
+    "upgraded": "It is an hour drive and a university is near"
+   }
+  },
+  {
+   "in": "I really like pizza. It was a really good day. Thank you very much",
+   "out": {
+    "corrected": "I really like pizza. It was a really good day. Thank you very much",
+    "edits": [],
+    "upgrades": [
+     {
+      "start": 2,
+      "end": 13,
+      "used": "really like",
+      "better": [
+       "greatly enjoy",
+       "truly appreciate"
+      ]
+     },
+     {
+      "start": 30,
+      "end": 41,
+      "used": "really good",
+      "better": [
+       "excellent",
+       "superb",
+       "outstanding"
+      ]
+     },
+     {
+      "start": 47,
+      "end": 66,
+      "used": "Thank you very much",
+      "better": [
+       "I sincerely appreciate it"
+      ]
+     }
+    ],
+    "upgraded": "I greatly enjoy pizza. It was an excellent day. I sincerely appreciate it"
+   }
+  },
+  {
+   "in": "They doesn't know. We goes to school. I does my homework",
+   "out": {
+    "corrected": "They doesn't know. We go to school. I do my homework",
+    "edits": [
+     {
+      "start": 22,
+      "end": 26,
+      "wrong": "goes",
+      "right": "go",
+      "why": "I/we/you/they use the base verb"
+     },
+     {
+      "start": 40,
+      "end": 44,
+      "wrong": "does",
+      "right": "do",
+      "why": "I/we/you/they use the base verb"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "They doesn't know. We go to school. I do my homework"
+   }
+  },
+  {
+   "in": "Last night I watch a movie and eat dinner",
+   "out": {
+    "corrected": "Last night I watched a movie and eat dinner",
+    "edits": [
+     {
+      "start": 13,
+      "end": 18,
+      "wrong": "watch",
+      "right": "watched",
+      "why": "Use the past tense with a past time word"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "Last night I watched a movie and eat dinner"
+   }
+  },
+  {
+   "in": "He is married with a doctor and depend of her",
+   "out": {
+    "corrected": "He is married to a doctor and depend on her",
+    "edits": [
+     {
+      "start": 6,
+      "end": 18,
+      "wrong": "married with",
+      "right": "married to",
+      "why": "Married takes to"
+     },
+     {
+      "start": 32,
+      "end": 41,
+      "wrong": "depend of",
+      "right": "depend on",
+      "why": "Depend takes on"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "He is married to a doctor and depend on her"
+   }
+  },
+  {
+   "in": "I look forward to meet you. Listen music is fun",
+   "out": {
+    "corrected": "I look forward to meeting you. Listen to music is fun",
+    "edits": [
+     {
+      "start": 2,
+      "end": 22,
+      "wrong": "look forward to meet",
+      "right": "look forward to meeting",
+      "why": "To here is a preposition: use -ing"
+     },
+     {
+      "start": 28,
+      "end": 40,
+      "wrong": "Listen music",
+      "right": "Listen to music",
+      "why": "Listen takes to"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "I look forward to meeting you. Listen to music is fun"
+   }
+  },
+  {
+   "in": "That was very much people, I think that it is more better",
+   "out": {
+    "corrected": "That was very many people, I think that it is better",
+    "edits": [
+     {
+      "start": 9,
+      "end": 25,
+      "wrong": "very much people",
+      "right": "very many people",
+      "why": "People is countable: many"
+     },
+     {
+      "start": 46,
+      "end": 57,
+      "wrong": "more better",
+      "right": "better",
+      "why": "Better is already comparative"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 19,
+      "end": 25,
+      "used": "people",
+      "better": [
+       "individuals",
+       "citizens"
+      ]
+     },
+     {
+      "start": 27,
+      "end": 39,
+      "used": "I think that",
+      "better": [
+       "I believe that",
+       "in my view"
+      ]
+     }
+    ],
+    "upgraded": "That was very many individuals, I believe that it is better"
+   }
+  },
+  {
+   "in": "Hello, my name is Ravi.",
+   "out": {
+    "corrected": "Hello, my name is Ravi.",
+    "edits": [],
+    "upgrades": [],
+    "upgraded": "Hello, my name is Ravi."
+   }
+  },
+  {
+   "in": "",
+   "out": {
+    "corrected": "",
+    "edits": [],
+    "upgrades": [],
+    "upgraded": ""
+   }
+  },
+  {
+   "in": "My advices are simple; the weather is extremely cold and I am so tired",
+   "out": {
+    "corrected": "My advice are simple; the weather is extremely cold and I am so tired",
+    "edits": [
+     {
+      "start": 3,
+      "end": 10,
+      "wrong": "advices",
+      "right": "advice",
+      "why": "This noun is uncountable (no -s)"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 37,
+      "end": 51,
+      "used": "extremely cold",
+      "better": [
+       "freezing",
+       "chilly"
+      ]
+     },
+     {
+      "start": 61,
+      "end": 69,
+      "used": "so tired",
+      "better": [
+       "exhausted",
+       "drained"
+      ]
+     }
+    ],
+    "upgraded": "My advice are simple; the weather is freezing and I am exhausted"
+   }
+  },
+  {
+   "in": "Two days ago we visit a museum and see a big painting",
+   "out": {
+    "corrected": "Two days ago we visited a museum and see a big painting",
+    "edits": [
+     {
+      "start": 16,
+      "end": 21,
+      "wrong": "visit",
+      "right": "visited",
+      "why": "Use the past tense with a past time word"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 43,
+      "end": 46,
+      "used": "big",
+      "better": [
+       "substantial",
+       "considerable"
+      ]
+     }
+    ],
+    "upgraded": "Two days ago we visited a museum and see a substantial painting"
+   }
+  },
+  {
+   "in": "He said that he want a new car because the old one is very bad",
+   "out": {
+    "corrected": "He said that he want a new car because the old one is very bad",
+    "edits": [],
+    "upgrades": [
+     {
+      "start": 54,
+      "end": 62,
+      "used": "very bad",
+      "better": [
+       "terrible",
+       "awful",
+       "dreadful"
+      ]
+     }
+    ],
+    "upgraded": "He said that he want a new car because the old one is terrible"
+   }
+  },
+  {
+   "in": "I am boring in this class and my friend is interesting",
+   "out": {
+    "corrected": "I am bored in this class and my friend is interesting",
+    "edits": [
+     {
+      "start": 0,
+      "end": 11,
+      "wrong": "I am boring",
+      "right": "I am bored",
+      "why": "Use bored for feelings"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "I am bored in this class and my friend is interesting"
+   }
+  },
+  {
+   "in": "She can to swim and he must to go",
+   "out": {
+    "corrected": "She can swim and he must go",
+    "edits": [
+     {
+      "start": 4,
+      "end": 10,
+      "wrong": "can to",
+      "right": "can",
+      "why": "No to after can"
+     },
+     {
+      "start": 23,
+      "end": 30,
+      "wrong": "must to",
+      "right": "must",
+      "why": "No to after must"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "She can swim and he must go"
+   }
+  },
+  {
+   "in": "Everything is fine. Nothing to fix here, really",
+   "out": {
+    "corrected": "Everything is fine. Nothing to fix here, really",
+    "edits": [],
+    "upgrades": [
+     {
+      "start": 31,
+      "end": 34,
+      "used": "fix",
+      "better": [
+       "resolve",
+       "repair"
+      ]
+     }
+    ],
+    "upgraded": "Everything is fine. Nothing to resolve here, really"
+   }
+  },
+  {
+   "in": "we was there an hour ago. they goes now",
+   "out": {
+    "corrected": "We were there an hour ago. They go now",
+    "edits": [
+     {
+      "start": 0,
+      "end": 2,
+      "wrong": "we",
+      "right": "We",
+      "why": "Start a sentence with a capital letter"
+     },
+     {
+      "start": 3,
+      "end": 6,
+      "wrong": "was",
+      "right": "were",
+      "why": "Use were with we"
+     },
+     {
+      "start": 26,
+      "end": 30,
+      "wrong": "they",
+      "right": "They",
+      "why": "Start a sentence with a capital letter"
+     },
+     {
+      "start": 31,
+      "end": 35,
+      "wrong": "goes",
+      "right": "go",
+      "why": "I/we/you/they use the base verb"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "We were there an hour ago. They go now"
+   }
+  },
+  {
+   "in": "I enjoy to read and she suggest me a book",
+   "out": {
+    "corrected": "I enjoy to read and she suggest to me a book",
+    "edits": [
+     {
+      "start": 24,
+      "end": 34,
+      "wrong": "suggest me",
+      "right": "suggest to me",
+      "why": "Use suggest to"
+     }
+    ],
+    "upgrades": [
+     {
+      "start": 2,
+      "end": 7,
+      "used": "enjoy",
+      "better": [
+       "appreciate",
+       "relish"
+      ]
+     }
+    ],
+    "upgraded": "I appreciate to read and she suggest to me a book"
+   }
+  },
+  {
+   "in": "It's a pretty small place and a bit expensive, kind of",
+   "out": {
+    "corrected": "It's a pretty small place and a bit expensive, kind of",
+    "edits": [],
+    "upgrades": [
+     {
+      "start": 7,
+      "end": 19,
+      "used": "pretty small",
+      "better": [
+       "tiny",
+       "minuscule"
+      ]
+     },
+     {
+      "start": 30,
+      "end": 35,
+      "used": "a bit",
+      "better": [
+       "slightly",
+       "somewhat"
+      ]
+     },
+     {
+      "start": 47,
+      "end": 54,
+      "used": "kind of",
+      "better": [
+       "somewhat",
+       "rather"
+      ]
+     }
+    ],
+    "upgraded": "It's a tiny place and slightly expensive, somewhat"
+   }
+  },
+  {
+   "in": "Wait for to start. I wish I were taller. He were there yesterday",
+   "out": {
+    "corrected": "Wait to start. I wish I were taller. He was there yesterday",
+    "edits": [
+     {
+      "start": 0,
+      "end": 11,
+      "wrong": "Wait for to",
+      "right": "Wait to",
+      "why": "Wait to"
+     },
+     {
+      "start": 44,
+      "end": 48,
+      "wrong": "were",
+      "right": "was",
+      "why": "Use was with he"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "Wait to start. I wish I were taller. He was there yesterday"
+   }
+  },
+  {
+   "in": "I go to school. He go to school. It need help",
+   "out": {
+    "corrected": "I go to school. He goes to school. It needs help",
+    "edits": [
+     {
+      "start": 19,
+      "end": 21,
+      "wrong": "go",
+      "right": "goes",
+      "why": "He/she/it needs the -s form of the verb"
+     },
+     {
+      "start": 36,
+      "end": 40,
+      "wrong": "need",
+      "right": "needs",
+      "why": "He/she/it needs the -s form of the verb"
+     }
+    ],
+    "upgrades": [],
+    "upgraded": "I go to school. He goes to school. It needs help"
+   }
+  }
+ ],
+ "read": [
+  {
+   "in": [
+    "The weather is thorough and comfortable today",
+    "the weather is through and comfortable today"
+   ],
+   "out": {
+    "read": 7,
+    "good": 6,
+    "pct": 86,
+    "words": 7,
+    "wrong": [
+     {
+      "i": 3,
+      "word": "thorough",
+      "heard": "through",
+      "kind": "say"
+     }
+    ]
+   }
+  },
+  {
+   "in": [
+    "The quick brown fox jumps over the lazy dog",
+    "the quick brown fox jumps over the lazy dog"
+   ],
+   "out": {
+    "read": 9,
+    "good": 9,
+    "pct": 100,
+    "words": 9,
+    "wrong": []
+   }
+  },
+  {
+   "in": [
+    "The quick brown fox jumps over the lazy dog",
+    "the quick fox jumps over lazy dog"
+   ],
+   "out": {
+    "read": 9,
+    "good": 7,
+    "pct": 78,
+    "words": 9,
+    "wrong": [
+     {
+      "i": 2,
+      "word": "brown",
+      "heard": "",
+      "kind": "skip"
+     },
+     {
+      "i": 6,
+      "word": "the",
+      "heard": "",
+      "kind": "skip"
+     }
+    ]
+   }
+  },
+  {
+   "in": [
+    "I usually take a vegetable sandwich to work every Wednesday",
+    "i usually take a vegetable sandwich to work every wednesday"
+   ],
+   "out": {
+    "read": 10,
+    "good": 10,
+    "pct": 100,
+    "words": 10,
+    "wrong": []
+   }
+  },
+  {
+   "in": [
+    "I usually take a vegetable sandwich to work every Wednesday",
+    "i usually take a vegetable sandwich"
+   ],
+   "out": {
+    "read": 6,
+    "good": 6,
+    "pct": 100,
+    "words": 10,
+    "wrong": []
+   }
+  },
+  {
+   "in": [
+    "Hospitals are necessary for the environment and development",
+    "hospital are necessary for the invironment and delvelopment"
+   ],
+   "out": {
+    "read": 7,
+    "good": 5,
+    "pct": 71,
+    "words": 8,
+    "wrong": [
+     {
+      "i": 0,
+      "word": "hospitals",
+      "heard": "hospital",
+      "kind": "say"
+     },
+     {
+      "i": 5,
+      "word": "environment",
+      "heard": "invironment",
+      "kind": "say"
+     }
+    ]
+   }
+  },
+  {
+   "in": [
+    "One two three four five six seven eight nine ten",
+    "one two tree four five sex seven eight nine ten"
+   ],
+   "out": {
+    "read": 10,
+    "good": 8,
+    "pct": 80,
+    "words": 10,
+    "wrong": [
+     {
+      "i": 2,
+      "word": "three",
+      "heard": "tree",
+      "kind": "say"
+     },
+     {
+      "i": 5,
+      "word": "six",
+      "heard": "sex",
+      "kind": "say"
+     }
+    ]
+   }
+  },
+  {
+   "in": [
+    "Do not stop; keep going, friend!",
+    "do not stop keep going friend"
+   ],
+   "out": {
+    "read": 6,
+    "good": 6,
+    "pct": 100,
+    "words": 6,
+    "wrong": []
+   }
+  },
+  {
+   "in": [
+    "Alpha beta gamma delta",
+    ""
+   ],
+   "out": {
+    "read": 0,
+    "good": 0,
+    "pct": 0,
+    "words": 4,
+    "wrong": []
+   }
+  },
+  {
+   "in": [
+    "",
+    "alpha beta"
+   ],
+   "out": {
+    "read": 0,
+    "good": 0,
+    "pct": 0,
+    "words": 0,
+    "wrong": []
+   }
+  },
+  {
+   "in": [
+    "It is a long road to travel and a short time to arrive",
+    "it is a long road to travel a short time arrive blah blah"
+   ],
+   "out": {
+    "read": 13,
+    "good": 11,
+    "pct": 85,
+    "words": 13,
+    "wrong": [
+     {
+      "i": 7,
+      "word": "and",
+      "heard": "",
+      "kind": "skip"
+     },
+     {
+      "i": 11,
+      "word": "to",
+      "heard": "",
+      "kind": "skip"
+     }
+    ]
+   }
+  },
+  {
+   "in": [
+    "Schedule the literature meeting through the hospital",
+    "skedule the literature meeting thorough the hospital"
+   ],
+   "out": {
+    "read": 7,
+    "good": 5,
+    "pct": 71,
+    "words": 7,
+    "wrong": [
+     {
+      "i": 0,
+      "word": "schedule",
+      "heard": "skedule",
+      "kind": "say"
+     },
+     {
+      "i": 4,
+      "word": "through",
+      "heard": "thorough",
+      "kind": "say"
+     }
+    ]
+   }
+  }
+ ],
+ "coach": [
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    0,
+    "I like games",
+    "pro"
+   ],
+   "out": "Okay. What is your personal experience with gaming?"
+  },
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    1,
+    "because they are fun",
+    "pro"
+   ],
+   "out": "I see. Why does gaming matter to you, or to other people?"
+  },
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    5,
+    "my friends play too",
+    "pro"
+   ],
+   "out": "I see. How has gaming changed in the last ten years?"
+  },
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    12,
+    "ok",
+    "pro"
+   ],
+   "out": "Okay. Who should care about gaming the most, and why?"
+  },
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    14,
+    "yes",
+    "pro"
+   ],
+   "out": "Good point. Why does gaming matter to you, or to other people?"
+  },
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    2,
+    "end",
+    "pro"
+   ],
+   "out": "Great talk about gaming. Your coach notes are ready."
+  },
+  {
+   "in": [
+    "Gaming",
+    "talk",
+    2,
+    "Bye!",
+    "pro"
+   ],
+   "out": "Great talk about gaming. Your coach notes are ready."
+  },
+  {
+   "in": [
+    "Homework should be banned",
+    "debate",
+    0,
+    "I agree",
+    "pro"
+   ],
+   "out": "Okay. Consider the costs: this idea takes time and money that could be spent on something more urgent. How do you answer that?"
+  },
+  {
+   "in": [
+    "Homework should be banned",
+    "debate",
+    3,
+    "no way",
+    "con"
+   ],
+   "out": "Right. Think long-term: the cost of ignoring this idea is much higher than the cost of supporting it. Is that really fair?"
+  },
+  {
+   "in": [
+    "Homework should be banned",
+    "debate",
+    6,
+    "stop",
+    "pro"
+   ],
+   "out": "Well argued! We debated \"Homework should be banned\" from both sides. Your coach notes are ready."
+  },
+  {
+   "in": [
+    "Online learning.",
+    "talk",
+    3,
+    "it helps",
+    "pro"
+   ],
+   "out": "Right. And what is the biggest problem or difficulty with online learning?"
+  },
+  {
+   "in": [
+    "I love music",
+    "talk",
+    4,
+    "yes",
+    "pro"
+   ],
+   "out": "Okay. Can you give a real example of I love music from your own life or country?"
+  }
+ ]
+}
