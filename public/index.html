@@ -3652,7 +3652,16 @@ async function botSay(text) {
 }
 
 /* ---------------- speech input (you) ---------------- */
+const sttMode = () => { try { return localStorage.getItem('voca.stt') || 'auto'; } catch { return 'auto'; } };
+const whisperFirst = () => { const m = sttMode(); if (!window.VocaWhisper || m === 'browser') return false; if (m.startsWith('whisper')) return true; if (!SR) return true; try { return localStorage.getItem('voca.sttfb') === '1'; } catch { return false; } };
+function whisperListen({ onInterim, onReady, silenceMs } = {}) {
+  const W = window.VocaWhisper; let stopped = false;
+  stopListen = () => { stopped = true; W.stop(); };
+  if (W.W.state !== 'ready') toast('Preparing Whisper (offline speech model). First time downloads about ' + W.MODELS[W.sizeOf(sttMode())][1] + ' MB, then it is cached.');
+  return W.listen({ silenceMs, onReady: () => onReady?.(), onInterim, onBusy: () => setStatus('thinking') }).then((r) => { stopListen = null; return r; }, (e) => { stopListen = null; throw e; });
+}
 function listen({ onInterim, onReady, silenceMs = 2200, lang } = {}) {
+  if (whisperFirst()) return whisperListen({ onInterim, onReady, silenceMs });
   return new Promise((resolve, reject) => {
     if (!SR) return reject(new Error('unsupported'));
     const r = new SR();
@@ -3672,9 +3681,14 @@ function listen({ onInterim, onReady, silenceMs = 2200, lang } = {}) {
     };
     let readied = false; const ready = () => { if (readied) return; readied = true; clearTimeout(timer); timer = setTimeout(stop, 9000); onReady?.(); emit('micReady'); };
     r.onaudiostart = ready; r.onspeechstart = ready; setTimeout(() => { if (!readied && !failed) ready(); }, 1500);
-    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') failed = 'denied'; else if (e.error === 'audio-capture') failed = 'nomic'; else if (e.error === 'network') failed = 'network'; };
+    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') failed = 'denied'; else if (e.error === 'audio-capture') failed = 'nomic'; else if (e.error === 'network') failed = 'network'; else if (e.error === 'language-not-supported') failed = 'unsupported'; };
     r.onend = () => {
       clearTimeout(timer); stopListen = null; lvlStop?.();
+      if (failed && window.VocaWhisper && sttMode() === 'auto' && (failed === 'network' || failed === 'denied' || failed === 'unsupported')) {
+        try { localStorage.setItem('voca.sttfb', '1'); } catch {}
+        toast('Your browser\u2019s speech service is not working, so I switched to Whisper (works offline in the browser).');
+        return whisperListen({ onInterim, onReady, silenceMs }).then(resolve, reject);
+      }
       if (failed) return reject(new Error(failed));
       const text = (finals + ' ' + interim).trim();
       const dur = t0 ? Math.max(1, (tLast - t0) / 1000 + 0.6) : 0;
@@ -3686,8 +3700,17 @@ function listen({ onInterim, onReady, silenceMs = 2200, lang } = {}) {
   });
 }
 function micError(e) {
-  const m = { unsupported: 'Speech recognition isn\'t supported in this browser. Use Chrome or Edge — or type below.', denied: 'Microphone blocked. Click the 🔒 icon in the address bar → allow microphone, then try again.', nomic: 'No microphone found.', network: 'Speech recognition needs an internet connection (Chrome sends audio to Google).' };
-  toast(m[e.message] || 'Mic problem: ' + e.message);
+  const ua = navigator.userAgent || '', brave = !!(navigator.brave), mob = /Android|iPhone|iPad/i.test(ua);
+  const tail = mob ? ' Tip: tap the 💬 button, type, and use the 🎤 on your phone keyboard to dictate.' : ' You can type below instead.';
+  const m = {
+    unsupported: 'This browser has no speech recognition. Open this page in Chrome (Android) or Safari (iPhone).' + tail,
+    denied: (location.protocol === 'file:' ? 'Open the site from its https:// link (GitHub Pages), not from a saved file - browsers block the mic on files. ' : '') + 'Mic or speech service blocked. Tap the 🔒 icon by the address → Permissions → Microphone → Allow. On Android also check Settings → Apps → Google → Permissions → Microphone, and that "Speech Recognition & Synthesis from Google" is installed and enabled.' + tail,
+    nomic: 'No microphone found or another app is using it. Close other apps that record (calls, voice notes) and try again.',
+    network: (brave ? 'Brave blocks Google speech recognition. Use Chrome, or turn on Brave Settings → Privacy → "Use Google services for push messaging" and try again. ' : 'Speech recognition needs internet (the browser sends audio to Google). Check your connection; on iQOO/Vivo and other phone browsers it is often not supported - use Chrome. ') + tail,
+    nospeech: 'I could not hear you. Move closer to the mic, speak right after the beep, and try again.'
+  };
+  toast(m[e.message] || 'Mic problem: ' + e.message + '.' + tail);
+  if ((e.message in m) && e.message !== 'nospeech' && e.message !== 'nomic') { try { const c = document.getElementById('chatToggle'); const cmp = document.querySelector('.composer'); if (c && cmp && !cmp.classList.contains('typing')) c.click(); } catch (x) {} }
 }
 
 /* ---------------- conversation flow ---------------- */
@@ -6339,6 +6362,118 @@ window.READPAGES=[{"t": "A Busy City Morning", "level": "B1", "text": "The alarm
   VM.reply = reply; VM.opener = opener; self.VocaTopic = { reply, opener, END };
 })();
 
+/* VocaWhisper: OpenAI Whisper running inside the browser (Transformers.js + ONNX, no server, no key).
+   Works in Brave, iQOO/Vivo, Chrome, Firefox, Safari: it only needs the microphone (getUserMedia). Model is cached after the first download. */
+(function () {
+  const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2';
+  const MODELS = { tiny: ['Xenova/whisper-tiny.en', 40], base: ['Xenova/whisper-base.en', 78] };
+  const W = { state: 'idle', msg: '', pipe: null, size: null, pct: 0 };
+  const subs = [];
+  const set = (state, msg, pct) => { W.state = state; W.msg = msg || ''; if (pct != null) W.pct = pct; subs.forEach((f) => { try { f(W); } catch (e) { /* ignore */ } }); };
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
+  const mode = () => ls('voca.stt') || 'auto';
+  const sizeOf = (m) => (m === 'whisper-base' ? 'base' : 'tiny');
+  let loading = null;
+  function load(size) {
+    size = size || sizeOf(mode());
+    if (W.pipe && W.size === size) return Promise.resolve(W.pipe);
+    if (loading && W.size === size) return loading;
+    W.size = size; W.pipe = null;
+    set('loading', 'Starting Whisper…', 0);
+    loading = (async () => {
+      const mod = await import(/* @vite-ignore */ TJS);
+      const files = {};
+      const cb = (p) => {
+        if (p && p.file && p.total) files[p.file] = [p.loaded || 0, p.total];
+        let l = 0, t = 0; for (const k in files) { l += files[k][0]; t += files[k][1]; }
+        const pct = t ? Math.round((l / t) * 100) : 0;
+        set('loading', t ? 'Downloading Whisper… ' + pct + '% (' + Math.round(t / 1048576) + ' MB, one time)' : 'Loading Whisper…', pct);
+      };
+      const make = (proxy) => { try { mod.env.backends.onnx.wasm.proxy = proxy; } catch (e) { /* ignore */ } return mod.pipeline('automatic-speech-recognition', MODELS[size][0], { dtype: 'q8', progress_callback: cb }); };
+      try { W.pipe = await make(true); } catch (e) { W.pipe = await make(false); }
+      set('ready', 'Whisper ' + size + ' is ready (cached on this device)', 100);
+      return W.pipe;
+    })().catch((e) => { W.pipe = null; loading = null; set('error', 'Could not load Whisper (' + (e && e.message ? e.message : e) + '). Check your internet connection.'); throw e; });
+    return loading;
+  }
+
+  /* ---- microphone capture -> 16 kHz mono Float32 ---- */
+  async function toMono16k(blob) {
+    const buf = await blob.arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+    const ab = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+    try { ac.close(); } catch (e) { /* ignore */ }
+    const len = Math.max(1, Math.ceil(ab.duration * 16000));
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; const off = new OAC(1, len, 16000);
+    const src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start(0);
+    const out = await new Promise((res, rej) => { const p = off.startRendering(); if (p && p.then) p.then(res, rej); else off.oncomplete = (e) => res(e.renderedBuffer); });
+    return out.getChannelData(0);
+  }
+  function record(o) {
+    o = o || {};
+    let stream, rec, ctx, timer, chunks = [], voiced = false, lastVoice = 0, finished = false, stopped = false;
+    const t0 = Date.now(); let resolveP, rejectP;
+    const promise = new Promise((res, rej) => { resolveP = res; rejectP = rej; });
+    const cleanup = () => { clearInterval(timer); try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ } try { ctx && ctx.close(); } catch (e) { /* ignore */ } };
+    const stop = () => { if (stopped) return; stopped = true; try { if (rec && rec.state !== 'inactive') rec.stop(); else { cleanup(); resolveP({ audio: new Float32Array(0), voiced, dur: 0 }); } } catch (e) { cleanup(); rejectP(e); } };
+    (async () => {
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }); }
+      catch (e) { return rejectP(new Error('denied')); }
+      if (stopped) { cleanup(); return resolveP({ audio: new Float32Array(0), voiced: false, dur: 0 }); }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+        const data = new Float32Array(an.fftSize); let floor = 0.01, n = 0;
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
+        rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = async () => {
+          cleanup(); if (finished) return; finished = true;
+          try { const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); const audio = blob.size > 200 ? await toMono16k(blob) : new Float32Array(0); resolveP({ audio, voiced, dur: (Date.now() - t0) / 1000 }); } catch (e) { rejectP(e); }
+        };
+        rec.start(250); if (o.onReady) o.onReady();
+        timer = setInterval(() => {
+          an.getFloatTimeDomainData(data); let s = 0; for (let i = 0; i < data.length; i++) s += data[i] * data[i]; const rms = Math.sqrt(s / data.length); const now = Date.now();
+          if (o.onLevel) o.onLevel(rms);
+          if (n < 5) { floor = Math.min(0.025, Math.max(floor, rms)); n++; return; }
+          if (rms > Math.max(0.02, floor * 2.2)) { voiced = true; lastVoice = now; }
+          if (o.vad) {
+            if (voiced && now - lastVoice > (o.silenceMs || 1800)) stop();
+            else if (!voiced && now - t0 > (o.noSpeechMs || 9000)) stop();
+          }
+          if (now - t0 > (o.maxMs || 30000)) stop();
+        }, 80);
+      } catch (e) { cleanup(); rejectP(e); }
+    })();
+    return { promise, stop };
+  }
+  const JUNK = /^\W*(\[?blank_audio\]?|\(.*\)|\[.*\]|you|thank you\.?|thanks for watching\.?|bye\.?|\.+)\W*$/i;
+  async function transcribe(rec, minVoiced) {
+    if (!rec.audio.length || (minVoiced !== false && !rec.voiced)) return '';
+    const pipe = await load();
+    const out = await pipe(rec.audio, { chunk_length_s: 30, stride_length_s: 5, return_timestamps: false });
+    let text = String((out && (out.text || (out[0] && out[0].text))) || '').replace(/\[BLANK_AUDIO\]|\(.*?\)|\[.*?\]/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (JUNK.test(text) && rec.dur < 2.5) text = '';
+    return text;
+  }
+  /* one utterance, same shape as the browser listen(): {text, confidence, durationSec} */
+  function listen(o) {
+    o = o || {};
+    return new Promise((resolve, reject) => {
+      load().catch(() => null);
+      const r = record({ vad: true, silenceMs: Math.max(1500, o.silenceMs || 1800), noSpeechMs: 9000, maxMs: 30000, onReady: o.onReady, onLevel: o.onLevel });
+      W.cur = r;
+      r.promise.then(async (rec) => {
+        W.cur = null;
+        if (!rec.voiced) return resolve({ text: '', confidence: null, durationSec: 0 });
+        try { if (o.onBusy) o.onBusy(); const text = await transcribe(rec); if (o.onInterim) o.onInterim(text, ''); resolve({ text, confidence: null, durationSec: Math.max(1, rec.dur - 1) }); }
+        catch (e) { reject(new Error('whisper: ' + (e && e.message ? e.message : e))); }
+      }, (e) => { W.cur = null; reject(e && e.message === 'denied' ? e : new Error('nomic')); });
+    });
+  }
+  window.VocaWhisper = { W, load, record, transcribe, listen, mode, sizeOf, stop: () => { try { W.cur && W.cur.stop(); } catch (e) { /* ignore */ } }, on: (f) => subs.push(f), MODELS, _setPipe: (p) => { W.pipe = p; W.size = W.size || 'tiny'; set('ready', 'ready', 100); } };
+})();
+
 /* chat underlines + correct icon, one-time mic / hands-free, reading-page drill */
 (() => {
 'use strict';
@@ -6401,6 +6536,20 @@ A.on('empty', () => {
   else { setHandsOn(false); A.toast('I stopped listening because it was quiet. Tap the mic when you are ready.'); }
 });
 
+/* ================= 2b · speech engine setting (browser / Whisper) ================= */
+(function () {
+  const W = window.VocaWhisper; if (!W) return;
+  const sum = $$('details.sgrp > summary').find((x) => /^voice/i.test(x.textContent.trim())); const body = sum && sum.parentNode.querySelector('.sbody'); if (!body) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<label>Speech recognition engine <select id="setSTT"><option value="auto">Auto - browser first, Whisper if it fails</option><option value="browser">Browser only (Google speech)</option><option value="whisper-tiny">Whisper tiny - offline, about 40 MB</option><option value="whisper-base">Whisper base - more accurate, about 78 MB</option></select><small class="muted">Whisper is OpenAI\u2019s open-source speech model. It runs inside your browser, nothing is uploaded, and it works in Brave and phone browsers where the built-in recogniser fails.</small></label><div class="row"><small class="muted" id="sttStatus">Whisper: not downloaded</small><button class="ghost" type="button" id="sttGet">Download Whisper now</button></div>';
+  while (wrap.firstChild) body.appendChild(wrap.firstChild);
+  const sel = $('#setSTT'), st = $('#sttStatus'), get = $('#sttGet');
+  try { sel.value = localStorage.getItem('voca.stt') || 'auto'; } catch (e) {}
+  sel.addEventListener('change', () => { try { localStorage.setItem('voca.stt', sel.value); if (sel.value === 'auto') localStorage.removeItem('voca.sttfb'); } catch (e) {} A.toast('Speech engine: ' + sel.options[sel.selectedIndex].text); });
+  W.on((w) => { if (st) st.textContent = 'Whisper: ' + (w.msg || w.state); if (get) get.disabled = w.state === 'loading'; });
+  get.addEventListener('click', () => { const size = W.sizeOf(sel.value === 'whisper-base' ? 'whisper-base' : 'whisper-tiny'); W.load(size).catch(() => {}); });
+})();
+
 /* ================= 3 · reading page: 10,000+ words, read aloud, get a word-by-word report ================= */
 const PAGES = window.READPAGES || [];
 const card = $('.card.drill'), ds = $('#drillSets');
@@ -6414,6 +6563,8 @@ const split = (w) => { const s = w.toLowerCase().match(/[^aeiouy]*[aeiouy]+(?:[^
 const total = PAGES.reduce((n, p) => n + p.text.split(/\s+/).length, 0);
 let R = null, rec = null;
 const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+const sttMode = () => { try { return localStorage.getItem('voca.stt') || 'auto'; } catch (e) { return 'auto'; } };
+const useWhisper = () => { const m = sttMode(); if (!window.VocaWhisper || m === 'browser') return false; if (m.indexOf('whisper') === 0 || !SRC) return true; try { return localStorage.getItem('voca.sttfb') === '1'; } catch (e) { return false; } };
 function newPage(i) {
   if (i == null) i = Math.floor(Math.random() * PAGES.length);
   const p = PAGES[i]; const words = p.text.split(/\s+/).filter(Boolean);
@@ -6442,6 +6593,7 @@ function analyse() {
   return { ok, last, wrong: wrong.filter((w) => w.word.length > 0) };
 }
 function startRec() {
+  if (useWhisper()) return startWhisper();
   if (!SRC) { A.toast('Speech recognition needs Chrome or Edge.'); return; }
   warmMic();
   try { A.cancelAll && A.cancelAll(); } catch (e) {}
@@ -6449,12 +6601,27 @@ function startRec() {
   const r = new SRC(); rec = r; r.lang = (A.S && A.S.lang) || 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
   let finals = [];
   r.onresult = (e) => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; if (res.isFinal) finals.push(res[0].transcript); else interim += ' ' + res[0].transcript; } R.heard = (finals.join(' ') + ' ' + interim).split(/\s+/).map(norm).filter(Boolean); paintLive(); };
-  r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { R.fin = true; A.toast('Microphone blocked. Allow it in the address bar, then try again.'); } };
-  r.onend = () => { if (R && R.phase === 'reading' && !R.fin) { try { r.start(); } catch (e) {} } };
+  r.onerror = (e) => {
+    if ((e.error === 'network' || e.error === 'service-not-allowed' || e.error === 'not-allowed') && window.VocaWhisper && sttMode() === 'auto' && !R.swapped) { R.swapped = true; R.fin = true; try { localStorage.setItem('voca.sttfb', '1'); } catch (x) {} A.toast('Browser speech is not working - switching to Whisper.'); try { r.stop(); } catch (x) {} setTimeout(() => { R.fin = false; startWhisper(); }, 200); return; }
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { R.fin = true; A.toast('Microphone blocked. Allow it in the address bar, then try again.'); }
+  };
+  r.onend = () => { if (R && R.phase === 'reading' && !R.fin && !R.swapped) { try { r.start(); } catch (e) {} } };
   try { r.start(); } catch (e) { A.toast('Could not start the microphone.'); }
 }
-function finish() {
+function startWhisper() {
+  R.phase = 'reading'; R.t0 = Date.now(); R.heard = []; R.fin = false; R.useW = true;
+  const W = window.VocaWhisper; W.load().catch(() => {});
+  R.wh = W.record({ maxMs: 900000 }); R.wh.promise.catch((e) => { if (R && R.phase === 'reading') { R.phase = 'ready'; paint(); A.toast(e && e.message === 'denied' ? 'Microphone blocked. Allow it in the address bar, then try again.' : 'Could not record: ' + (e && e.message)); } });
+  paint(); const m = $('.rpmsg', box); if (m) m.textContent = '🔴 Recording with Whisper - read the whole page, then tap Finish.';
+}
+async function finish() {
   if (!R || R.phase !== 'reading') return; R.fin = true; try { rec && rec.stop(); } catch (e) {}
+  if (R.useW && R.wh) {
+    const m = $('.rpmsg', box); if (m) m.textContent = '⏳ Whisper is listening back to your recording… (first time it also downloads the model)';
+    R.wh.stop(); const fb = $('#rpFinish', box); if (fb) fb.disabled = true;
+    try { const rc = await R.wh.promise; const text = await window.VocaWhisper.transcribe(rc, false); R.heard = text.split(/\s+/).map(norm).filter(Boolean); }
+    catch (e) { R.phase = 'ready'; paint(); A.toast('Whisper could not transcribe: ' + (e && e.message ? e.message : e)); return; }
+  }
   const an = analyse(), secs = Math.max(1, (Date.now() - R.t0) / 1000), read = an.last + 1;
   const good = an.ok.slice(0, read).filter(Boolean).length;
   R.res = { an, secs, read, good, pct: read ? Math.round((good / read) * 100) : 0, wpm: Math.round((read / secs) * 60), skipped: an.wrong.filter((w) => w.kind === 'skip').length, said: an.wrong.filter((w) => w.kind === 'say').length, notRead: R.words.length - read };
