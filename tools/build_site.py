@@ -67,4 +67,6 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     built = build(SRC_HTML.read_text())
     (out / 'index.html').write_text(built)
+    sw = SRC_HTML.parent / 'sw.js'
+    if sw.exists(): (out / 'sw.js').write_text(sw.read_text())
     print(f'built {out/"index.html"}  ({len(built)//1024} KB, was {SRC_HTML.stat().st_size//1024} KB)')
