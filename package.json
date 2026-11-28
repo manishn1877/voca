@@ -1,0 +1,14 @@
+{
+  "name": "voca-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Automated tests for the Voca website (the four-language core has its own runner: run_all.sh)",
+  "scripts": {
+    "build": "python3 tools/build_site.py",
+    "test": "python3 tools/build_site.py _site && node --test tests/node/*.test.mjs",
+    "test:e2e": "python3 tools/build_site.py _site && npx --yes -p @playwright/test@1.48.2 playwright test"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}

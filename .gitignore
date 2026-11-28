@@ -4,3 +4,5 @@ ts/dist/
 go/voca
 __pycache__/
 _site/
+test-results/
+playwright-report/
