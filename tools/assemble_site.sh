@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf _site && mkdir -p _site/core
 cp -r site/. _site/
+python3 tools/build_site.py _site      # splices src/ modules + fixes into the legacy single-file page
 cp -r web/. _site/core/
 touch _site/.nojekyll
 if [ -f rust/target/wasm32-unknown-unknown/release/voca_core.wasm ]; then
