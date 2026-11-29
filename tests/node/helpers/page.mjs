@@ -18,7 +18,7 @@ export const scriptContaining = (needle) => {
 };
 
 /** Boot the real page in jsdom with the browser APIs jsdom lacks stubbed out. */
-export async function bootPage({ settleMs = 1200, beforeParse: extra } = {}) {
+export async function bootPage({ settleMs = 1200, beforeParse: extra, userAgent } = {}) {
   const errors = [], vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push(String((e && e.message) || e)));
   const swCalls = [];
@@ -36,6 +36,7 @@ export async function bootPage({ settleMs = 1200, beforeParse: extra } = {}) {
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
       w.fetch = async () => { throw new Error('network disabled in tests'); };
       Object.defineProperty(w.navigator, 'serviceWorker', { value: { register: (...a) => { swCalls.push(a); return Promise.resolve({}); } }, configurable: true });
+      if (userAgent) Object.defineProperty(w.navigator, 'userAgent', { value: userAgent, configurable: true });
       if (extra) extra(w);
     },
   });

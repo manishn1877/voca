@@ -41,7 +41,33 @@ PATCHES = [
     # It made the overall score differ between Chrome (has confidence) and Whisper (has none) for identical speech.
     ("const parts = [gScore, vScore, fScore].concat(pScore != null ? [pScore] : []);",
      "const parts = [gScore, vScore, fScore]; /* recogniser confidence is NOT pronunciation: kept in scores.pronunciation for display only */"),
+    # characters: 9 ids were used by two DIFFERENT characters (mei, luna, ren, yuki, akira, daichi, kuro, emi, jin). byId() returns the
+    # first one, so the second persona could never be opened by id and shared the first one's saved chats and scripted lines.
+    ("PRESETS.forEach((p) => { p.cat = p.cat || (p.anime ? 'Anime-style' : CATS[p.id] || 'Everyday roles'); });",
+     "{ const seen = {}; PRESETS.forEach((p) => { if (seen[p.id]) p.id = p.id + '_' + (++seen[p.id]); else seen[p.id] = 1; }); } /* make every character id unique */\n"
+     "PRESETS.forEach((p) => { p.cat = p.cat || (p.anime ? 'Anime-style' : CATS[p.id] || 'Everyday roles'); });"),
+    # MIC CONFLICT (Android Chrome): the level meter opened a SECOND microphone stream next to browser speech recognition.
+    # Android lets only one app record, so Google's speech service failed with "cannot record now as Chrome is recording".
+    # On phones/tablets we now animate a synthetic level instead; desktop keeps the real level meter.
+    ("    try { r.start(); startLevel(); } catch (e) { reject(e); }",
+     "    try {\n"
+     "      r.start();\n"
+     "      if (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1) {\n"
+     "        const lv = (v) => { const el = document.getElementById('avYou'); if (el) el.style.setProperty('--lvl', v); document.documentElement.style.setProperty('--lvl', v); };\n"
+     "        const iv = setInterval(() => lv((0.15 + Math.random() * 0.5).toFixed(2)), 120);\n"
+     "        lvlStop = () => { clearInterval(iv); lv(0); lvlStop = null; };\n"
+     "      } else startLevel();\n"
+     "    } catch (e) { reject(e); }"),
+    # if the browser engine reports a microphone problem, let Whisper try (it opens the mic itself, alone)
+    ("(failed === 'network' || failed === 'denied' || failed === 'unsupported')) {\n        try { window.VocaWhisper.noteFallback",
+     "(failed === 'network' || failed === 'denied' || failed === 'unsupported' || failed === 'nomic')) {\n        try { window.VocaWhisper.noteFallback"),
+    # let the page use the full screen on notched phones (needed for env(safe-area-inset-*))
+    ('<meta name="viewport" content="width=device-width, initial-scale=1">',
+     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'),
 ]
+
+# CSS files injected as the LAST <style> in <head> so they win the cascade
+STYLES = ['src/mobile.css']
 
 def once(text, needle, what):
     n = text.count(needle)
@@ -57,6 +83,11 @@ def build(html):
         code = (ROOT / path).read_text()
         assert '</script' not in code.lower(), path + ' must not contain </script'
         html = html[:a] + code.rstrip() + '\n\n' + html[b:]
+    for path in STYLES:
+        once(html, '</head>', 'head end')
+        css = (ROOT / path).read_text()
+        assert '</style' not in css.lower(), path
+        html = html.replace('</head>', '<style id="voca-' + pathlib.Path(path).stem + '">\n' + css.strip() + '\n</style>\n</head>', 1)
     for old, new in PATCHES:
         once(html, old, old[:60].replace('\n', ' '))
         html = html.replace(old, new)

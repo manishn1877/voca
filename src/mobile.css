@@ -1,0 +1,26 @@
+/* Voca mobile polish. Injected LAST by tools/build_site.py so it overrides the older layers in the page.
+   Conservative on purpose: touch targets, safe areas, no zoom-on-focus, smoother scrolling. */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, a, select, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+@media (max-width: 860px), (hover: none) {
+  /* iOS/Android zoom the page when a text field under 16px is focused */
+  input, textarea, select { font-size: 16px !important; }
+  /* the chat list scrolls on its own and must not drag the whole page */
+  .transcript { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  /* never let content slide under the notch or the gesture bar */
+  .top { padding-top: calc(var(--sat) + 4px); }
+  .stage .composer, .composer { padding-bottom: calc(8px + var(--sab)); }
+  .stage.card { height: calc(100dvh - var(--toph, 60px) - 76px - var(--sab)) !important; }
+  /* comfortable tap targets (44 px is the platform guideline) */
+  .tabs button, #modeBtn, .acts button, #handsBtn, .side, #charBtn, #endBtn, #coachToggle, .composer button, #typedForm button { min-height: 44px; }
+  .tabs button { min-width: 44px; }
+  #micBtn { min-width: 64px; min-height: 64px; }
+  /* long toasts and banners wrap instead of being cut off */
+  .banner { white-space: normal; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
+}
+@media (max-width: 420px) {
+  .hud { gap: 6px; }
+  .brand small { display: none !important; }
+}
