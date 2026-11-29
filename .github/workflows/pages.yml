@@ -44,7 +44,6 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,11 +55,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()           # phone screenshots are kept even when tests pass, so the real layout can be reviewed
         with: { name: playwright-report, path: test-results/ }
 
   build:
-    needs: [core, web]
+    needs: [core, web, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
