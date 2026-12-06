@@ -1,0 +1,30 @@
+/* Practice Lab - uses the app's own colour variables so every theme works */
+#tab-lab{max-width:1000px;margin:0 auto;padding:16px 14px 90px}
+.lab-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.lab-head h2{margin:0}.lab-head small,.muted{color:var(--muted)}
+.lab-nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.lab-nav button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.lab-nav button.on{background:var(--you);border-color:var(--you);color:#fff;font-weight:700}
+.lab-nav button:focus-visible,.lab-btn:focus-visible,#tab-lab input:focus-visible,#tab-lab select:focus-visible,#tab-lab textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lab-live{min-height:1.4em;font-weight:600}.lab-live.bad,.lab-warn{color:var(--bad)}
+.lab-warn{background:color-mix(in srgb,var(--bad) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));padding:8px 12px;border-radius:12px}
+.lab-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}.lab-card h3{margin:0 0 8px;font-size:1.05rem}
+.lab-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.lab-btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;display:inline-flex;align-items:center}
+.lab-btn.primary{background:var(--you);border-color:var(--you);color:#fff;font-weight:700}.lab-btn.danger{color:var(--bad)}.lab-btn.rec{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
+.lab-hide{position:absolute;opacity:0;width:1px;height:1px}
+.lab-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.lab-form .lab-row{grid-column:1/-1}
+.lab-field{display:flex;flex-direction:column;gap:4px;font-size:.9rem}.lab-field span{color:var(--muted)}
+#tab-lab input,#tab-lab select,#tab-lab textarea{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;max-width:100%}
+#tab-lab textarea{width:100%;box-sizing:border-box}
+.lab-list{display:grid;gap:10px}.lab-word{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.lab-word p{margin:4px 0}
+.lab-wtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ipa{font-family:var(--font-m,ui-monospace,monospace);color:var(--blue)}
+.chip{font-size:.75rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}.chip.active{background:color-mix(in srgb,var(--bot) 18%,transparent)}.chip.passive{background:color-mix(in srgb,var(--warn) 18%,transparent)}.chip.risk{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.big{font-size:1.4rem;font-weight:800;margin:8px 0}.lab-flash{text-align:center}
+.lab-syl{display:grid;gap:8px}.lab-syw{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}.syl{color:var(--muted);font-family:var(--font-m,monospace)}
+.lab-pw{border-left:4px solid var(--bot);padding:4px 10px;margin:8px 0}.lab-pw.flag{border-color:var(--bad)}.ph{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.p{font-family:var(--font-m,monospace);padding:2px 6px;border-radius:6px;border:1px solid var(--line)}.p.ok{background:color-mix(in srgb,var(--bot) 15%,transparent)}.p.close{background:color-mix(in srgb,var(--warn) 25%,transparent)}.p.wrong,.p.missing{background:color-mix(in srgb,var(--bad) 20%,transparent);font-weight:700}
+.lab-diff .d{padding:1px 4px;border-radius:4px}.d.wrong{background:color-mix(in srgb,var(--bad) 20%,transparent)}.d.missing{background:color-mix(in srgb,var(--warn) 25%,transparent)}.d.extra{background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.lab-contour{width:100%;max-width:420px;height:70px;background:var(--bg);border:1px solid var(--line);border-radius:10px}.c-pitch{stroke:var(--you);stroke-width:2}.c-energy{stroke:var(--muted);stroke-width:1;opacity:.6}
+.lab-bars{display:flex;align-items:flex-end;gap:4px;height:64px}.lab-bars i{flex:1;background:var(--you);border-radius:3px 3px 0 0;min-width:6px}
+@media (max-width:700px){#tab-lab{padding:10px 10px 90px}.lab-btn{flex:1 1 auto;justify-content:center}}
+@media (prefers-reduced-motion:reduce){#tab-lab *{transition:none!important;animation:none!important}}
