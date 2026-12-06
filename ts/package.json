@@ -1,0 +1,1 @@
+{ "name": "voca-core", "version": "1.0.0", "type": "module", "main": "dist/core.js", "scripts": { "build": "tsc", "test": "tsc && node tests/run.mjs" }, "devDependencies": { "typescript": "^5" } }
