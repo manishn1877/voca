@@ -1,0 +1,7 @@
+# Development log
+1. Audited repo (114 files; single 855 KB HTML + build step; docs/AUDIT.md reviewed). Environment: no network for shell, no jsdom, Chromium available.
+2. Research (README level, 3 of 10 repos): **OpenPronounce** (MIT; wav2vec2 phone recogniser + edit-distance alignment + DTW; genuine) → adopted the idea of recogniser-based phones, partial costs, word flagged by error share. **pronunciation-coach** (BSD-3; "phoneme scoring" compares G2P of the *Whisper transcript* to the target → that is transcript matching, not pronunciation; not adopted). **ShadowCoach** (MIT; MFCC similarity vs TTS + Whisper word probabilities + rhythm; needs server) → informed shadowing/slow playback/weak-word ideas; MFCC-vs-TTS scoring not adopted (synthetic reference ≠ validated). Not inspected: Mimora, engclaw, Cadence, ogmios, LangTutor, english.now, language-learning-app. Source code of none was read; only READMEs. No code copied.
+3. Found HF model `robg/speako-phoneme-recognizer` (Transformers.js, wav2vec2-xls-r TIMIT phoneme, base Apache-2.0, ~355 MB) → opt-in adapter, unverified.
+4. Implemented modules + 44 unit tests (fixed 5 failures: syllable expectations, last==0 bug in SRS, stemmer length, test mistakes).
+5. UI + build integration; browser tests exposed a null-child crash in the Today view and the welcome overlay in test setup; fixed; 11/11 pass.
+6. Re-ran TS/Python core (54/54). Site jsdom tests not runnable here.

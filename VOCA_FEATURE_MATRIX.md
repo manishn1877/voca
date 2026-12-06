@@ -1,0 +1,31 @@
+# Feature matrix
+Legend: **V** existing & verified · **I** existing but incomplete · **N** new this iteration (tested as noted) · **M** missing · **P** proposed.
+Tests: U = unit (`tests/lab`), B = real Chromium (`tests/browser`).
+
+| Area | Feature | Status | Notes |
+|---|---|---|---|
+| Existing | Rule-based grammar analyzer with reasons | V (previously tested; site tests could not run in this sandbox) | reused by Speak check |
+| Existing | Word upgrades, 178 characters, modes, streaks | V/I | 17 anime characters have 2 scripted lines (I) |
+| Existing | Whisper in browser | V (whisper.test passes) | reused for transcription + recording |
+| Existing | Reading assessment | I | forgives 1-letter slips (documented) |
+| Existing | Offline service worker | V + N | B: offline reload with Lab data passes |
+| Existing | Rust/Python/TS/Go core, 54 vectors | V (TS, Python re-run: 54/54; Rust/Go not runnable here) | |
+| Vocab | Personal dictionary (meaning, IPA, POS, examples, synonyms/antonyms, family, register, level) | N (B) | manual entry + optional online lookup on click |
+| Vocab | Collections/tags, spaced repetition, due queue | N (U,B) | SM-2 variant |
+| Vocab | Forgotten-word detection | N (U) | overdue / lapsing / leech |
+| Vocab | Passive vs active | N (U,B) | active = used in your own Speak-check text ≥2 times |
+| Vocab | Quizzes | N (B partially) | meaning quiz |
+| Vocab | Roots/word families | I | free-text field only; no automatic derivation |
+| Pron | IPA, syllables, stress marks, US/UK | N (U,B) | UK is rule-based approximation; ~150 seed words only |
+| Pron | Reference audio, slow, record/replay | N (B) | device synthetic voice, not native recordings |
+| Pron | **Phoneme-level assessment** | N (U with synthetic phone strings; adapter **unverified**) | needs 355 MB optional model; no model → no score |
+| Pron | Intonation | N (U,B) | pitch/energy contour measured; not compared with native |
+| Pron | History | N | recent scores, weak sounds |
+| Speak | Fillers, pace, pauses, repeats, grammar | N (U,B) | pace needs recording |
+| Speak | AI partner, roleplay, debate | V (existing Speak tab) | |
+| Speak | Interview/presentation scoring | M | prompts only |
+| Listen | Dictation, repetition, speed, homophone flags | N (U,B) | shadowing = repeat aloud; no native-audio library |
+| Grammar | Corrections with explanations | V | |
+| Grammar | Exercises from personal mistakes, tense training | M | mistakes now logged (recurring) |
+| Profile | Goals, streak, weekly report, next-step, export/import | N (U,B) | |
+| Eng | Offline, accessibility basics, mobile tap targets | N (B) | full a11y audit (screen reader) not done |
