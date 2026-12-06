@@ -223,3 +223,42 @@ test('export / import round-trips and rejects foreign data', () => {
   const a = clockProfile().p; a.addCard('keep'); const b = clockProfile().p; b.importJSON(a.exportJSON()); assert.ok(b.card('keep'));
   assert.throws(() => b.importJSON('{"hello":1}'), /not a Voca Lab backup/);
 });
+
+// ---------------- Grammar Academy + interview/presentation structure ----------------
+require('../../src/lab/grammar.js');
+const G = L.grammar;
+test('grammar: fill answers accept listed variants, ignore case/punctuation, reject wrong and empty', () => {
+  const it = G.items.find((x) => x.prompt.startsWith('She ___ to work'));
+  assert.equal(G.check(it, 'Goes.').ok, true); assert.equal(G.check(it, 'go').ok, false); assert.equal(G.check(it, '  ').empty, true);
+});
+test('grammar: every item is well-formed and answers are normalised', () => {
+  for (const x of G.items) { assert.ok([1, 2, 3].includes(x.level)); assert.ok(x.answers.length && x.answers.every((a) => a === G.norm(a))); if (x.type === 'fill') assert.ok(x.prompt.includes('___')); }
+  assert.ok([1, 2, 3].every((l) => G.items.filter((x) => x.level === l).length >= 5));
+});
+test('grammar: sentence building accepts alternate orders', () => {
+  const b = G.items.find((x) => x.type === 'build' && x.level === 1); assert.equal(G.check(b, 'In the morning I always drink coffee.').ok, true); assert.equal(G.check(b, 'coffee I drink').ok, false);
+});
+test('grammar: drills from your own mistakes, most frequent first, deduplicated', () => {
+  const ex = G.fromMistakes([{ wrong: 'he go home', right: 'he goes home', why: 's', count: 1 }, { wrong: 'a lots of', right: 'a lot of', count: 4 }, { wrong: 'he go home', right: 'he goes home', count: 2 }]);
+  assert.equal(ex.length, 2); assert.equal(ex[0].prompt, 'a lots of'); assert.equal(G.check(ex[0], 'A lot of.').ok, true);
+});
+test('grammar: difficulty rises at 80% of last 5 and falls under 50%', () => {
+  const r = (l, ok) => ({ level: l, ok });
+  assert.equal(G.levelFor([r(1, 1), r(1, 1), r(1, 1), r(1, 1), r(1, 1)]), 2);
+  assert.equal(G.levelFor([r(1, 1), r(1, 0), r(1, 0), r(1, 0), r(1, 1)]), 1);
+  assert.equal(G.levelFor([r(1, 1), r(1, 1), r(1, 1), r(1, 1), r(1, 1), r(2, 0), r(2, 0), r(2, 0), r(2, 0), r(2, 1)]), 1);
+});
+test('profile keeps grammar pairs and practice history', () => {
+  const { p } = clockProfile(); p.logGrammar(['r1'], [{ wrong: 'he go', right: 'he goes', why: 'x' }]); p.logGrammar(['r1'], [{ wrong: 'he go', right: 'he goes', why: 'x' }]);
+  assert.equal(p.mistakePairs()[0].count, 2); assert.equal(p.recurringGrammar()[0].count, 2);
+  for (let i = 0; i < 5; i++) p.logGrammarPractice({ id: 'f' + i, level: 1, topic: 't' }, true); assert.equal(p.grammarLevel(), 2);
+});
+test('interview structure: STAR cues found and missing ones explained', () => {
+  const good = 'Last year at my previous company my task was to cut costs. I decided to renegotiate contracts and I led a small team. As a result we saved 20 percent. ' + 'word '.repeat(40);
+  const s = L.speaking.structure('Interview', good); assert.ok(s.passed >= 5, JSON.stringify(s.checks.filter((c) => !c.ok)));
+  const bad = L.speaking.structure('Interview', 'I like teamwork.'); assert.ok(bad.checks.filter((c) => !c.ok).every((c) => c.tip)); assert.ok(bad.passed <= 2);
+});
+test('presentation structure: opening, signposts, summary, closing', () => {
+  const s = L.speaking.structure('Presentation', "Good morning, today I'd like to talk about sales. First, costs. Next, revenue. In conclusion, we grow. Thank you.");
+  assert.equal(s.passed, s.total); assert.equal(L.speaking.structure('Presentation', 'sales go up').passed, 0);
+});

@@ -45,6 +45,27 @@
     var m = {}; (events || []).forEach(function (e) { var x = m[e.key] || (m[e.key] = { key: e.key, count: 0, last: 0 }); x.count++; x.last = Math.max(x.last, e.t || 0); });
     return Object.keys(m).map(function (k) { return m[k]; }).filter(function (x) { return x.count >= (minCount || 2); }).sort(function (a, b) { return b.count - a.count || b.last - a.last; });
   }
-  L.speaking = { fillers: fillers, repeats: repeats, paceLabel: paceLabel, analyze: analyze, recurring: recurring, words: words };
+  /* Keyword-cue checks on structure. They detect whether the cues are PRESENT; they cannot judge whether the content is good. */
+  function has(t, re) { return re.test(' ' + t.toLowerCase().replace(/[’‘]/g, "'") + ' '); }
+  function structure(kind, text, a) {
+    var t = String(text || ''), n = words(t).length, out = [], add = function (ok, label, tip) { out.push({ ok: ok, label: label, tip: ok ? '' : tip }); };
+    if (kind === 'Interview') {
+      add(n >= 60, 'Answer length (60+ words)', 'Interview answers usually need 60-150 words; add a concrete example.');
+      add(has(t, /\b(when|once|last (year|month)|at my (previous|last|current)|in my (previous|last)|while i was)\b/), 'Situation: sets a scene', 'Start with when/where it happened.');
+      add(has(t, /\b(my (task|goal|role|job)|responsible for|i (needed|had) to|was asked to)\b/), 'Task: your responsibility', 'Say what you were responsible for.');
+      add(has(t, /\bi (decided|led|built|created|organi[sz]ed|started|solved|developed|wrote|planned|proposed|fixed|improved|negotiated|trained|launched)\b/), 'Action: what YOU did', 'Use "I" + an action verb (I led, I built…).');
+      add(has(t, /\b(result|as a result|outcome|increased|reduced|saved|improved|grew|%|percent)\b/) || /\d/.test(t), 'Result: outcome or number', 'End with the result, ideally with a number.');
+      var we = (t.match(/\bwe\b/gi) || []).length, i = (t.match(/\bI\b/g) || []).length; add(i >= we, 'Owns the work ("I" at least as often as "we")', 'Say what you personally did, not only what the team did.');
+    } else if (kind === 'Presentation') {
+      add(has(t, /\b(today i|i'd like to|i would like to|my name is|let me (start|begin)|welcome|good (morning|afternoon))\b/), 'Opening', 'Open by greeting and stating your topic.');
+      add(has(t, /\b(first(ly)?|second(ly)?|next|then|finally|another (point|reason))\b/), 'Signposting (first, next, finally)', 'Use signpost words so listeners can follow.');
+      add(has(t, /\b(in conclusion|to (sum up|summari[sz]e)|to conclude|the main (point|takeaway))\b/), 'Summary / conclusion', 'Close by repeating your main point.');
+      add(has(t, /\b(thank you|thanks|any questions|questions)\b/), 'Closing', 'End with thanks or an invitation for questions.');
+    }
+    if (a && a.wpm != null) add(a.wpm >= 110 && a.wpm <= 170, 'Pace 110-170 wpm (' + a.wpm + ')', a.wpm > 170 ? 'Slow down a little.' : 'Speak a bit faster, in longer phrases.');
+    if (a) add(a.fillers.perHundred < 4, 'Few fillers (' + a.fillers.perHundred + ' per 100 words)', 'Replace "um/you know" with a short pause.');
+    return { kind: kind, checks: out, passed: out.filter(function (c) { return c.ok; }).length, total: out.length };
+  }
+  L.speaking = { structure: structure, fillers: fillers, repeats: repeats, paceLabel: paceLabel, analyze: analyze, recurring: recurring, words: words };
   if (typeof module !== 'undefined' && module.exports) module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

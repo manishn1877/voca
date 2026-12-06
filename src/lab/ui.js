@@ -65,7 +65,7 @@
   }
 
   /* ---------- shell ---------- */
-  var VIEWS = [['today', 'Today'], ['words', 'Words'], ['review', 'Review'], ['pron', 'Pronounce'], ['listen', 'Listen'], ['speak', 'Speak check'], ['progress', 'Progress']];
+  var VIEWS = [['today', 'Today'], ['words', 'Words'], ['review', 'Review'], ['pron', 'Pronounce'], ['listen', 'Listen'], ['grammar', 'Grammar'], ['speak', 'Speak check'], ['progress', 'Progress']];
   function shell() {
     root.textContent = '';
     var nav = h('div', { class: 'lab-nav', role: 'tablist', 'aria-label': 'Practice Lab sections' });
@@ -75,7 +75,7 @@
     render();
   }
   function go(v, keep) { view = v; if (!keep) cur = {}; try { g.speechSynthesis && g.speechSynthesis.cancel(); } catch (e) { /* ignore */ } shell(); }
-  function render() { var b = $('#labBody'); b.textContent = ''; ({ today: vToday, words: vWords, review: vReview, pron: vPron, listen: vListen, speak: vSpeak, progress: vProgress })[view](b); }
+  function render() { var b = $('#labBody'); b.textContent = ''; ({ today: vToday, words: vWords, review: vReview, pron: vPron, listen: vListen, grammar: vGrammar, speak: vSpeak, progress: vProgress })[view](b); }
   var card = function (title) { var c = h('section', { class: 'lab-card' }); if (title) c.appendChild(h('h3', null, title)); for (var i = 1; i < arguments.length; i++) if (arguments[i]) c.appendChild(arguments[i]); return c; };
   var btn = function (t, f, cls) { return h('button', { type: 'button', class: 'lab-btn ' + (cls || ''), onclick: f }, t); };
   var field = function (label, input) { return h('label', { class: 'lab-field' }, h('span', null, label), input); };
@@ -83,7 +83,7 @@
   /* ---------- Today ---------- */
   function vToday(b) {
     var t = store.today(), n = store.nextLesson(), st = store.streak();
-    b.appendChild(card('Next best step', h('p', null, n.reason), btn(n.kind === 'review' ? 'Start review' : n.kind === 'pronunciation' ? 'Practise this sound' : n.kind === 'vocabulary' ? 'Add words' : n.kind === 'grammar' ? 'See my slips' : 'Open speak check', function () { var dest = { review: 'review', pronunciation: 'pron', vocabulary: 'words', grammar: 'progress', speaking: 'speak' }[n.kind]; if (n.kind === 'pronunciation') { cur = { words: n.words, text: n.words[0] }; go(dest, true); } else go(dest); }, 'primary')));
+    b.appendChild(card('Next best step', h('p', null, n.reason), btn(n.kind === 'review' ? 'Start review' : n.kind === 'pronunciation' ? 'Practise this sound' : n.kind === 'vocabulary' ? 'Add words' : n.kind === 'grammar' ? 'See my slips' : 'Open speak check', function () { var dest = { review: 'review', pronunciation: 'pron', vocabulary: 'words', grammar: 'grammar', speaking: 'speak' }[n.kind]; if (n.kind === 'pronunciation') { cur = { words: n.words, text: n.words[0] }; go(dest, true); } else go(dest); }, 'primary')));
     b.appendChild(card('Today', h('p', null, 'Reviews ' + t.reviews + ' / ' + t.goalReviews + '  ·  Practice sessions ' + t.practices + ' / ' + t.goalPractices + (t.done ? '  ·  goal reached ✓' : '')), h('p', null, 'Streak: ' + st + ' day' + (st === 1 ? '' : 's')),
       h('div', { class: 'lab-row' }, field('Daily reviews', h('input', { type: 'number', min: 0, max: 200, value: store.state().goals.reviews, id: 'gRev' })), field('Daily practice sessions', h('input', { type: 'number', min: 0, max: 50, value: store.state().goals.practices, id: 'gPrac' })),
         btn('Save goals', function () { store.setGoals({ reviews: +$('#gRev').value, practices: +$('#gPrac').value }); go('today'); }))));
@@ -225,6 +225,22 @@
     if (kind === 'repetition') out.appendChild(h('small', { class: 'muted' }, 'This compares the words a speech recogniser produced, so it tells you whether you were understood, not how your sounds were pronounced.'));
   }
 
+  /* ---------- Grammar Academy ---------- */
+  function vGrammar(b) {
+    var G = L.grammar, mine = G.fromMistakes(store.mistakePairs(), 8), mode = cur.gmode || (mine.length ? 'mine' : 'level'), lvl = store.grammarLevel();
+    if (!cur.queue) cur.queue = mode === 'mine' ? mine : G.pick(lvl, store.grammarResults().map(function (r) { return r.id; }), 5);
+    var q = cur.queue, i = cur.gi || 0;
+    b.appendChild(card('Grammar Academy', h('div', { class: 'lab-row' }, btn('Level practice (now level ' + lvl + ' of 3)', function () { cur = { gmode: 'level' }; render(); }, mode === 'level' ? 'primary' : ''),
+      btn('My own mistakes (' + mine.length + ')', function () { if (!mine.length) { live('No corrections saved yet. Use Speak check and your slips will appear here.', true); return; } cur = { gmode: 'mine' }; render(); }, mode === 'mine' ? 'primary' : '')),
+      h('small', { class: 'muted' }, 'Level moves up after 80% of 5 answers and down below 50%.')));
+    if (i >= q.length) { b.appendChild(card('Round finished', h('p', null, (cur.gok || 0) + ' of ' + q.length + ' correct.'), btn('Another round', function () { cur = { gmode: mode }; render(); }, 'primary'))); return; }
+    var it = q[i], ans = it.type === 'build' ? h('input', { id: 'gAns', 'aria-label': 'Your sentence', placeholder: 'Write the sentence in the right order' }) : h('input', { id: 'gAns', 'aria-label': 'Your answer', placeholder: it.type === 'fix' ? 'Write it correctly' : 'Fill the gap' }), fb = h('div', { id: 'gFb' });
+    var submit = function () { var r = G.check(it, ans.value); if (r.empty) { live('Type an answer first.', true); return; } live(''); store.logGrammarPractice(it, r.ok); if (r.ok) cur.gok = (cur.gok || 0) + 1;
+      fb.textContent = ''; fb.appendChild(h('p', { class: r.ok ? 'big' : 'lab-warn' }, r.ok ? 'Correct ✓' : 'Not quite. One accepted answer: ' + r.expected)); fb.appendChild(h('p', { class: 'muted' }, it.hint)); fb.appendChild(btn('Next', function () { cur.gi = i + 1; render(); }, 'primary')); };
+    ans.onkeydown = function (e) { if (e.key === 'Enter') submit(); };
+    b.appendChild(card((it.mine ? 'Fix your own mistake' : it.type === 'build' ? 'Put the words in order' : 'Complete the sentence') + ' (' + (i + 1) + '/' + q.length + ', ' + it.topic + ')', h('p', { class: 'big' }, it.prompt), ans, h('div', { class: 'lab-row' }, btn('Check', submit, 'primary')), fb));
+  }
+
   /* ---------- Speak check ---------- */
   var PROMPTS = { 'Interview': ['Tell me about yourself and why you want this role.', 'Describe a time you solved a difficult problem.', 'What is your biggest weakness, and what are you doing about it?'], 'Presentation': ['Introduce your team’s project in one minute.', 'Explain a complex idea to someone new to it.'], 'Everyday': ['Describe your morning routine.', 'Tell me about the last meal you enjoyed.', 'Explain how to get to your home from the nearest station.'], 'Debate': ['Should cities ban cars from their centres? Give your view.', 'Is remote work better than working in an office?'], 'Professional': ['Explain a delay to a client and propose a new plan.', 'Summarise last week’s work for your manager.'] };
   function vSpeak(b) {
@@ -232,19 +248,20 @@
     b.appendChild(card('Speak for up to a minute', h('div', { class: 'lab-row' }, Object.keys(PROMPTS).map(function (k) { return btn(k, function () { cur.kind = k; cur.prompt = PROMPTS[k][Math.floor(Math.random() * PROMPTS[k].length)]; render(); }, k === kind ? 'primary' : ''); })), h('p', { class: 'big' }, prompt),
       recordButton('Start speaking', 60, function (rec) {
         live('Transcribing with Whisper (the first run downloads the model)…');
-        g.VocaWhisper.transcribe(rec).then(function (t) { live(''); analyseSpeech(out, t, rec); }, function (e) { live('Transcription failed: ' + e.message, true); });
+        g.VocaWhisper.transcribe(rec).then(function (t) { live(''); analyseSpeech(out, t, rec, kind); }, function (e) { live('Transcription failed: ' + e.message, true); });
       }), h('small', { class: 'muted' }, 'For a live back-and-forth with a character or interviewer, use the Speak tab; this check measures a single answer.'), out));
     var paste = h('textarea', { id: 'sPaste', rows: 3, placeholder: 'Or paste a transcript to check fillers and grammar (pace needs audio).', 'aria-label': 'Transcript to check' });
-    b.appendChild(card('Check a written transcript', paste, btn('Check text', function () { analyseSpeech($('#sOut'), paste.value, null); })));
+    b.appendChild(card('Check a written transcript', paste, btn('Check text', function () { analyseSpeech($('#sOut'), paste.value, null, cur.kind || 'Interview'); })));
   }
-  function analyseSpeech(out, text, rec) {
+  function analyseSpeech(out, text, rec, kind) {
     out.textContent = ''; if (!text || !text.trim()) { live('No speech was recognised. Try again closer to the microphone.', true); return; }
     var pr = rec ? L.prosody.analyze(rec.audio) : null, a = L.speaking.analyze({ text: text, speakingSec: pr ? pr.speakingSec : 0, durationSec: rec ? rec.dur : 0, pauses: pr ? pr.pauses : [] });
     out.appendChild(card('What you said', h('p', null, text)));
     var m = [a.wordCount + ' words', a.wpm != null ? a.wpm + ' wpm (' + a.paceLabel + ')' : 'pace: needs a recording of 3+ words', a.fillers.total + ' fillers (' + a.fillers.perHundred + ' per 100 words)', a.pauses.count + ' pauses over 0.35 s (' + a.pauses.long + ' long)'];
     out.appendChild(card('Delivery', h('ul', null, m.map(function (x) { return h('li', null, x); })), pr && pr.pitch ? h('p', { class: 'muted' }, 'Pitch range ' + pr.pitch.rangeSemitones + ' semitones' + (pr.pitch.monotone ? ' — fairly flat delivery' : '')) : null, pr ? contour(pr) : null, a.tips.length ? h('ul', null, a.tips.map(function (x) { return h('li', null, x); })) : h('p', null, 'No delivery problems stood out.')));
+    if (kind === 'Interview' || kind === 'Presentation') { var st = L.speaking.structure(kind, text, a); out.appendChild(card(kind + ' structure: ' + st.passed + ' of ' + st.total, h('ul', null, st.checks.map(function (c) { return h('li', null, (c.ok ? '✓ ' : '✗ ') + c.label + (c.ok ? '' : ' — ' + c.tip)); })), h('small', { class: 'muted' }, 'These look for structure cues in your words. They cannot judge whether your content is good.'))); }
     var gr = typeof g.analyze === 'function' ? safeAnalyze(text) : null;
-    if (gr && gr.grammar && gr.grammar.length) { store.logGrammar(gr.grammar.map(function (x) { return String(x.why || x.wrong).slice(0, 70); })); out.appendChild(card('Grammar', h('ul', null, gr.grammar.slice(0, 8).map(function (x) { return h('li', null, '“' + x.wrong + '” → “' + x.right + '” — ' + x.why); })))); }
+    if (gr && gr.grammar && gr.grammar.length) { store.logGrammar(gr.grammar.map(function (x) { return String(x.why || x.wrong).slice(0, 70); }), gr.grammar.map(function (x) { return { wrong: x.wrong, right: x.right, why: x.why }; })); out.appendChild(card('Grammar', h('ul', null, gr.grammar.slice(0, 8).map(function (x) { return h('li', null, '“' + x.wrong + '” → “' + x.right + '” — ' + x.why); })))); }
     else if (gr) out.appendChild(card('Grammar', h('p', null, 'The grammar checker found nothing to fix. (It is rule-based and cannot catch everything.)')));
     var used = store.noteUsage(text); if (used.length) out.appendChild(card('Active vocabulary', h('p', null, 'You used saved words: ' + used.join(', ') + '. They now count toward your active vocabulary.')));
     store.logSpeaking(a);

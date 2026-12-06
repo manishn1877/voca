@@ -70,7 +70,7 @@ PATCHES = [
 STYLES = ['src/mobile.css', 'src/lab/lab.css']
 
 # Practice Lab: UMD scripts (also loaded directly by tests/lab) appended just before </body>, in dependency order
-LAB_SCRIPTS = ['lexicon', 'srs', 'phoneme', 'speaking', 'listening', 'prosody', 'profile', 'phonerec', 'ui']
+LAB_SCRIPTS = ['lexicon', 'srs', 'phoneme', 'speaking', 'listening', 'grammar', 'prosody', 'profile', 'phonerec', 'ui']
 
 def once(text, needle, what):
     n = text.count(needle)

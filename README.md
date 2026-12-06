@@ -67,7 +67,7 @@ Grammar checking, reading assessment and progress run locally. Optional or defau
 
 ## Known limitations
 
-* The app is one ~860 KB HTML file that is still edited by hand; `public/` and the root `index.html` are older copies. Cleaning this up is on the roadmap.
+* The app is one ~860 KB HTML file that is still edited by hand; `public/` is an older copy (the duplicate root `index.html` and `dist/` were removed). Cleaning this up is on the roadmap.
 * Whisper needs a one-time online download and a modern browser with WebAssembly; speed on low-end phones is untested.
 * Reading assessment forgives one-letter slips in words of five letters or more (for example "through" and "thorough" are treated as the same) to cope with recogniser noise.
 * No real pronunciation scoring (see above).

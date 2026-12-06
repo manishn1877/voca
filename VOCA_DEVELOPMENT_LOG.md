@@ -5,3 +5,4 @@
 4. Implemented modules + 44 unit tests (fixed 5 failures: syllable expectations, last==0 bug in SRS, stemmer length, test mistakes).
 5. UI + build integration; browser tests exposed a null-child crash in the Today view and the welcome overlay in test setup; fixed; 11/11 pass.
 6. Re-ran TS/Python core (54/54). Site jsdom tests not runnable here.
+7. Added Grammar Academy, interview/presentation structure, Android (Capacitor) scaffold + CI; removed duplicate root index.html and dist/. Tests: 52 unit, 13 browser pass.

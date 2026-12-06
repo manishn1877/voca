@@ -1,0 +1,17 @@
+{
+  "name": "voca-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor wrapper that packages the built Voca site (../_site) as an Android app",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

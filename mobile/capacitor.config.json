@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.manishn1877.voca",
+  "appName": "Voca",
+  "webDir": "../_site",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

@@ -36,8 +36,8 @@ const sub = (page, name) => page.click(`.lab-nav button:text-is("${name}")`);
 test('Lab tab opens, shows all sections, no script errors', { skip: S }, async () => {
   const { ctx, page, errors } = await open(); await lab(page);
   assert.equal(await page.locator('#tab-lab').isVisible(), true);
-  assert.deepEqual(await page.locator('.lab-nav button').allTextContents(), ['Today', 'Words', 'Review', 'Pronounce', 'Listen', 'Speak check', 'Progress']);
-  assert.equal(await page.locator('.lab-nav [role=tab]').count(), 7);
+  assert.deepEqual(await page.locator('.lab-nav button').allTextContents(), ['Today', 'Words', 'Review', 'Pronounce', 'Listen', 'Grammar', 'Speak check', 'Progress']);
+  assert.equal(await page.locator('.lab-nav [role=tab]').count(), 8);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -101,6 +101,21 @@ test('Speak check: transcript analysis reports fillers, grammar and credits acti
   await sub(page, 'Speak check'); await page.fill('#sPaste', 'Um I want to negotiate the price, you know, and he go to office yesterday.'); await page.click('button:text-is("Check text")');
   const t = await page.locator('#sOut').innerText(); assert.match(t, /fillers/); assert.match(t, /You used saved words: negotiate/);
   await sub(page, 'Words'); assert.match(await page.locator('.lab-word').first().innerText(), /learning|new/); await ctx.close();
+});
+
+test('Grammar Academy: level practice accepts a right answer, explains a wrong one; own mistakes appear after Speak check', { skip: S }, async () => {
+  const { ctx, page, errors } = await open(); await lab(page); await sub(page, 'Grammar');
+  assert.match(await page.locator('#labBody').innerText(), /to work by bus every day/);
+  await page.fill('#gAns', 'goes'); await page.click('button:text-is("Check")'); assert.match(await page.locator('#gFb').innerText(), /Correct/);
+  await page.click('#tab-lab button:text-is("Next")'); await page.fill('#gAns', 'zzz'); await page.click('button:text-is("Check")'); assert.match(await page.locator('#gFb').innerText(), /Not quite/);
+  await sub(page, 'Speak check'); await page.fill('#sPaste', 'He go to office yesterday and she have a lots of friends.'); await page.click('button:text-is("Check text")');
+  await sub(page, 'Grammar'); assert.match(await page.locator('#labBody').innerText(), /My own mistakes \(([1-9])/); assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('Speak check: interview structure cues are listed', { skip: S }, async () => {
+  const { ctx, page } = await open(); await lab(page); await sub(page, 'Speak check');
+  await page.fill('#sPaste', 'I like teamwork.'); await page.click('button:text-is("Check text")');
+  assert.match(await page.locator('#sOut').innerText(), /Interview structure: \d of \d/); assert.match(await page.locator('#sOut').innerText(), /✗ Result/); await ctx.close();
 });
 
 test('OFFLINE: after one visit the app and the Lab work with no network, and saved words are still there', { skip: S }, async () => {

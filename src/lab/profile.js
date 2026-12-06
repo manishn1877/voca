@@ -47,7 +47,11 @@
       },
       logSpeaking: function (a) { return log('speak', { wpm: a.wpm, fillers: a.fillers.total, perHundred: a.fillers.perHundred, words: a.wordCount, longPauses: a.pauses.long }); },
       logListening: function (score, kind) { return log('listen', { score: score, kind: kind || 'dictation' }); },
-      logGrammar: function (ruleKeys) { return (ruleKeys || []).length ? log('grammar', { keys: ruleKeys }) : true; },
+      logGrammar: function (ruleKeys, pairs) { return (ruleKeys || []).length ? log('grammar', { keys: ruleKeys, pairs: (pairs || []).slice(0, 10) }) : true; },
+      logGrammarPractice: function (item, ok) { return log('gpractice', { id: item.id, level: item.level, ok: !!ok, topic: item.topic }); },
+      grammarResults: function () { return S.events.filter(function (e) { return e.type === 'gpractice'; }).map(function (e) { return e.data; }); },
+      grammarLevel: function () { return L.grammar.levelFor(api.grammarResults()); },
+      mistakePairs: function () { var m = {}; S.events.forEach(function (e) { if (e.type === 'grammar') (e.data.pairs || []).forEach(function (p) { var k = p.wrong + '>' + p.right, x = m[k] || (m[k] = { wrong: p.wrong, right: p.right, why: p.why, count: 0, t: 0 }); x.count++; x.t = Math.max(x.t, e.t); }); }); return Object.keys(m).map(function (k) { return m[k]; }); },
 
       dayKey: dayKey,
       streak: function () {

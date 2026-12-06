@@ -23,9 +23,10 @@ Tests: U = unit (`tests/lab`), B = real Chromium (`tests/browser`).
 | Pron | History | N | recent scores, weak sounds |
 | Speak | Fillers, pace, pauses, repeats, grammar | N (U,B) | pace needs recording |
 | Speak | AI partner, roleplay, debate | V (existing Speak tab) | |
-| Speak | Interview/presentation scoring | M | prompts only |
+| Speak | Interview (STAR) / presentation structure | N (U,B) | keyword cues only; cannot judge content |
+| Mobile | Android APK | P (scaffold + CI, never built) | docs/ANDROID.md |
 | Listen | Dictation, repetition, speed, homophone flags | N (U,B) | shadowing = repeat aloud; no native-audio library |
 | Grammar | Corrections with explanations | V | |
-| Grammar | Exercises from personal mistakes, tense training | M | mistakes now logged (recurring) |
+| Grammar | Exercises from personal mistakes, tense training, sentence building, adaptive level | N (U,B) | 26 hand-written items; level 1-3 |
 | Profile | Goals, streak, weekly report, next-step, export/import | N (U,B) | |
 | Eng | Offline, accessibility basics, mobile tap targets | N (B) | full a11y audit (screen reader) not done |
