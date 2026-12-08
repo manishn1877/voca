@@ -16,6 +16,11 @@ Tests: U = unit (`tests/lab`), B = real Chromium (`tests/browser`).
 | Vocab | Passive vs active | N (U,B) | active = used in your own Speak-check text ≥2 times |
 | Vocab | Quizzes | N (B partially) | meaning quiz |
 | Vocab | Roots/word families | I | free-text field only; no automatic derivation |
+| Vocab | Vocabulary from your own text (coverage, ready-to-read, words with their sentence) | N (U,B) | needs no network; "known" = common words + words you reviewed |
+| Pron | Pronunciation dictionary import (CMUdict format, stored in IndexedDB) | N (U,B) | you supply the file; licence is yours to check |
+| Pron | "Work on" sounds with example words, hear word slowly, drill-set progress | N (B) | pass rule 80% + no flagged sound is my own, uncalibrated |
+| Pron | Full-precision model option | N (unverified) | based on engclaw's int8 finding; fp32 availability/size unverified |
+| Grammar | Mistake memory lifecycle, try-to-fix before reveal, reformulation card | N (U,B) | |
 | Pron | IPA, syllables, stress marks, US/UK | N (U,B) | UK is rule-based approximation; ~150 seed words only |
 | Pron | Reference audio, slow, record/replay | N (B) | device synthetic voice, not native recordings |
 | Pron | **Phoneme-level assessment** | N (U with synthetic phone strings; adapter **unverified**) | needs 355 MB optional model; no model → no score |

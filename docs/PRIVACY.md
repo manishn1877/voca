@@ -25,6 +25,8 @@ The page's Content-Security-Policy limits which hosts the page may contact; the 
 ## Practice Lab (added)
 Saved words, reviews, scores and goals live in one `localStorage` key (`voca.lab.v1`) on this device; export/erase in Lab > Today. Contacts, only on an explicit click: **Look up online** sends that one word to `api.dictionaryapi.dev`; **Download model** fetches ~355 MB from `huggingface.co` (+ library from jsDelivr/unpkg). Recordings are processed in the page and never uploaded.
 
+Lab > Today can import a pronunciation dictionary file you choose; it is stored in this browser's IndexedDB and never uploaded.
+
 ## API keys
 
 Keys you type are kept in your browser only (session storage, or an encrypted vault in local storage if you set a passphrase). They are never part of this repository (a test scans the built page for secret-looking strings). Anyone with access to your browser profile or a malicious browser extension could read them: use keys with spending limits.

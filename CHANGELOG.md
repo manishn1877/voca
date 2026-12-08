@@ -5,6 +5,7 @@ Only changes made since the repository audit are recorded here. Earlier history 
 ## Unreleased
 
 ### Added
+* Lab: **My text** (coverage + words from your own text), mistake memory lifecycle, try-to-fix-before-reveal, "Say it this way" card, "Work on" sounds, drill progress, CMUdict import, full-precision model option. Analyzer moved to `src/analyzer.js` (built page byte-identical).
 * **Practice Lab** tab (`src/lab/`): personal dictionary + spaced repetition + active/passive tracking, IPA/syllable/stress display (US/UK), recording with pitch contour, optional phoneme-level scoring (opt-in model; no score without it), dictation/repetition, speaking check (fillers, pace, pauses), goals, streaks, weekly report. 44 unit + 11 real-browser tests.
 * `LICENSE` (MIT) and `docs/THIRD_PARTY_NOTICES.md`.
 * Documentation: README rewrite, CONTRIBUTING, `docs/` (architecture, installation, development, testing, privacy, security, audit).

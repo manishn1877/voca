@@ -53,3 +53,6 @@ Voca's own code is under the [MIT License](../LICENSE). This page lists what els
 * `robg/speako-phoneme-recognizer` (optional, downloaded by the user): ONNX export of `vitouphy/wav2vec2-xls-r-300m-timit-phoneme`; the model card states the base is Apache-2.0. The export's own licence and the TIMIT training-data terms are **not verified**.
 * Ideas (not code) from OpenPronounce (MIT), ShadowCoach (MIT); pronunciation-coach (BSD-3) reviewed, not used.
 * `src/lab/lexicon.js` is hand-written, not copied from CMUdict, and not cross-checked against it.
+
+## Round 2 reviews (ideas only, no code taken)
+engclaw (GPL-3.0-or-later), Ogmios (AGPL-3.0): copyleft, so nothing was copied; only general ideas. Mimora, Cadence, LinguaFlow (MIT) reviewed at README level. english.now and LangTutor: no licence seen; ideas only.
