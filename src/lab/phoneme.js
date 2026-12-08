@@ -172,6 +172,12 @@
       note: 'Phoneme match against a reference pronunciation; not calibrated against human raters.' };
   }
 
-  L.phoneme = { ARPA2IPA: ARPA2IPA, isVowel: isVowel, parseIPA: parseIPA, split: split, base: base, toIPA: toIPA, syllables: syllables, cost: cost, align: align, assess: assess };
+  /** Words from the lexicon that contain a sound (ARPAbet base), shortest first - used for "work on this sound" practice. */
+  function exampleWords(sound, n, exclude) {
+    var lex = L.lexicon; if (!lex) return [];
+    return lex.words().filter(function (w) { return (exclude || []).indexOf(w) < 0 && lex.get(w).some(function (c) { return (split(c) || {}).p === sound; }); })
+      .sort(function (a, b) { return lex.get(a).length - lex.get(b).length || (a < b ? -1 : 1); }).slice(0, n || 3);
+  }
+  L.phoneme = { exampleWords: exampleWords, ARPA2IPA: ARPA2IPA, isVowel: isVowel, parseIPA: parseIPA, split: split, base: base, toIPA: toIPA, syllables: syllables, cost: cost, align: align, assess: assess };
   if (typeof module !== 'undefined' && module.exports) module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

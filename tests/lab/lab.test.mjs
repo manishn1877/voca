@@ -262,3 +262,57 @@ test('presentation structure: opening, signposts, summary, closing', () => {
   const s = L.speaking.structure('Presentation', "Good morning, today I'd like to talk about sales. First, costs. Next, revenue. In conclusion, we grow. Thank you.");
   assert.equal(s.passed, s.total); assert.equal(L.speaking.structure('Presentation', 'sales go up').passed, 0);
 });
+
+// ---------------- ideas from the 7 additional repos ----------------
+require('../../src/lab/patterns.js'); require('../../src/lab/textvocab.js');
+const ev = (type, data, t) => ({ type, data, t });
+test('patterns: detected -> in focus -> improving -> mastered only by correct use in own speech', () => {
+  const pr = { wrong: 'he go home', right: 'he goes home', why: 'sv' }, id = L.patterns.idOf(pr), seen = (t) => ev('grammar', { keys: ['sv'], pairs: [pr] }, t);
+  assert.equal(L.patterns.build([seen(1)])[0].state, 'detected');
+  assert.equal(L.patterns.build([seen(1), seen(2)])[0].state, 'in focus');
+  const drilled = [seen(1), seen(2), ev('fixdrill', { id, ok: true }, 3), ev('fixdrill', { id, ok: true }, 4), ev('fixdrill', { id, ok: true }, 5)];
+  assert.equal(L.patterns.build(drilled)[0].state, 'improving', 'drills alone never reach mastered');
+  const used = drilled.concat([ev('correctuse', { ids: [id] }, 6), ev('correctuse', { ids: [id] }, 7)]);
+  assert.equal(L.patterns.build(used)[0].state, 'mastered');
+  assert.equal(L.patterns.build(used.concat([seen(9)]))[0].state, 'improving', 'seeing the mistake again after mastery re-opens it');
+});
+test('patterns: correct use needs the right form present and the wrong form absent', () => {
+  const p = L.patterns.build([ev('grammar', { pairs: [{ wrong: 'he go home', right: 'he goes home' }] }, 1)]);
+  assert.equal(L.patterns.correctUses('Today he goes home early.', p).length, 1);
+  assert.equal(L.patterns.correctUses('He goes home but he go home too', p).length, 0);
+  assert.equal(L.patterns.correctUses('nothing relevant', p).length, 0);
+});
+test('profile: drilling your own mistake and using it correctly moves the pattern', () => {
+  const { p } = clockProfile(), pr = { wrong: 'a lots of', right: 'a lot of', why: 'x' };
+  p.logGrammar(['x'], [pr]); p.logGrammar(['x'], [pr]); assert.equal(p.patterns()[0].state, 'in focus');
+  p.logGrammarPractice({ id: 'm0', mine: true, prompt: 'a lots of', level: 0, topic: 't' }, true); assert.equal(p.patterns()[0].state, 'improving');
+  assert.equal(p.noteCorrectUse('I have a lot of friends').length, 1); assert.equal(p.noteCorrectUse('a lot of work').length, 1); assert.equal(p.patterns()[0].state, 'mastered');
+});
+test('reformulate: applies corrections to the whole text and counts them', () => {
+  const r = speaking.reformulate('He go to office yesterday and she have a lots of friends.', [{ wrong: 'go to office', right: 'went to the office' }, { wrong: 'have a lots of', right: 'has a lot of' }, { wrong: 'absent', right: 'x' }]);
+  assert.equal(r.text, 'He went to the office yesterday and she has a lot of friends.'); assert.equal(r.applied, 2);
+});
+test('example words for a sound come from the lexicon, shortest first, excluding the target', () => {
+  const ex = P.exampleWords('TH', 3, ['think']); assert.equal(ex.length, 3); assert.ok(!ex.includes('think')); assert.ok(ex.every((w) => L.lexicon.get(w).some((c) => c.startsWith('TH'))));
+  assert.deepEqual(P.exampleWords('ZZ', 3), []);
+});
+test('drill progress: a word passes at >=80% with nothing flagged', () => {
+  const { p } = clockProfile(); p.logPronunciation(P.assess({ text: 'think three', producedIPA: 'sɪŋk θɹi' }));
+  assert.equal(p.wordPassed('three'), true); assert.equal(p.wordPassed('think'), false);
+  assert.deepEqual(p.drillProgress(['think', 'three']), { passed: 1, total: 2, pct: 50 });
+  p.logPronunciation(P.assess({ text: 'think', producedIPA: 'θɪŋk' })); assert.equal(p.wordPassed('think'), true);
+});
+test('text vocabulary: coverage, ready line, candidates with their sentence, names ignored', () => {
+  const t = 'The tide was relentless. Soon the old man Maria walked along the shore and the tide returned. It was a relentless sea.';
+  const a = L.textvocab.analyze(t, []);
+  assert.ok(a.candidates.map((c) => c.word).includes('relentless')); assert.equal(a.candidates[0].word, 'relentless'); assert.equal(a.candidates[0].count, 2);
+  assert.ok(!a.candidates.some((c) => c.word === 'maria'), 'mid-sentence capitalised name is not vocabulary');
+  assert.match(a.candidates[0].sentence, /relentless/); assert.ok(a.coverage > 0 && a.coverage < 100);
+  const b = L.textvocab.analyze(t, ['relentless', 'tide', 'shore', 'walked', 'along', 'returned', 'sea', 'soon', 'old', 'man']); assert.ok(b.coverage > a.coverage); assert.equal(b.ready, true);
+});
+test('text vocabulary: empty text is safe', () => { const a = L.textvocab.analyze('', []); assert.equal(a.tokens, 0); assert.equal(a.coverage, 0); assert.equal(a.ready, false); });
+test('CMUdict import: parses, skips variants/bad lines, never overwrites, makes words scoreable', () => {
+  const r = L.lexicon.load(';;; comment\nZEBRA  Z IY1 B R AH0\nZEBRA(2)  Z EH1 B R AH0\nthink  X X\nBADLINE\nthink  TH IH1 NG K\nquokka  K W AA1 K AH0\n');
+  assert.equal(r.added, 2); assert.equal(r.skipped, 2); assert.deepEqual(L.lexicon.get('zebra'), ['Z', 'IY1', 'B', 'R', 'AH0']); assert.equal(L.lexicon.get('think')[0], 'TH', 'seed entry kept');
+  assert.equal(P.assess({ text: 'quokka', producedIPA: 'kwɑkə' }).score, 100);
+});

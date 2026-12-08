@@ -66,6 +66,16 @@
     if (a) add(a.fillers.perHundred < 4, 'Few fillers (' + a.fillers.perHundred + ' per 100 words)', 'Replace "um/you know" with a short pause.');
     return { kind: kind, checks: out, passed: out.filter(function (c) { return c.ok; }).length, total: out.length };
   }
-  L.speaking = { structure: structure, fillers: fillers, repeats: repeats, paceLabel: paceLabel, analyze: analyze, recurring: recurring, words: words };
+  /** Whole text rewritten with every correction applied (the "say it this way" card, idea from LangTutor). */
+  function reformulate(text, fixes) {
+    var out = String(text || ''), n = 0;
+    (fixes || []).forEach(function (f) {
+      if (!f.wrong || !f.right) return;
+      var i = out.toLowerCase().indexOf(String(f.wrong).toLowerCase()); if (i < 0) return;
+      out = out.slice(0, i) + f.right + out.slice(i + f.wrong.length); n++;
+    });
+    return { text: out, applied: n };
+  }
+  L.speaking = { reformulate: reformulate, structure: structure, fillers: fillers, repeats: repeats, paceLabel: paceLabel, analyze: analyze, recurring: recurring, words: words };
   if (typeof module !== 'undefined' && module.exports) module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

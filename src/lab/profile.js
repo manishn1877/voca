@@ -48,7 +48,15 @@
       logSpeaking: function (a) { return log('speak', { wpm: a.wpm, fillers: a.fillers.total, perHundred: a.fillers.perHundred, words: a.wordCount, longPauses: a.pauses.long }); },
       logListening: function (score, kind) { return log('listen', { score: score, kind: kind || 'dictation' }); },
       logGrammar: function (ruleKeys, pairs) { return (ruleKeys || []).length ? log('grammar', { keys: ruleKeys, pairs: (pairs || []).slice(0, 10) }) : true; },
-      logGrammarPractice: function (item, ok) { return log('gpractice', { id: item.id, level: item.level, ok: !!ok, topic: item.topic }); },
+      logGrammarPractice: function (item, ok) {
+        if (item.mine) { var pt = api.patterns().filter(function (x) { return L.patterns.norm(x.wrong) === L.patterns.norm(item.prompt); })[0]; if (pt) log('fixdrill', { id: pt.id, ok: !!ok }); }
+        return log('gpractice', { id: item.id, level: item.level, ok: !!ok, topic: item.topic });
+      },
+      patterns: function () { return L.patterns.build(S.events); },
+      noteCorrectUse: function (text) { var ids = L.patterns.correctUses(text, api.patterns()); if (ids.length) log('correctuse', { ids: ids }); return ids; },
+      /* a word counts as "passed" when its latest scored attempt is >=80% with nothing flagged (own threshold, uncalibrated) */
+      wordPassed: function (w) { var last = null; S.events.forEach(function (e) { if (e.type === 'pron') e.data.words.forEach(function (x) { if (x.w === w) last = x; }); }); return !!last && last.s >= 80 && !last.f; },
+      drillProgress: function (words) { var p = words.filter(api.wordPassed).length; return { passed: p, total: words.length, pct: words.length ? Math.round(100 * p / words.length) : 0 }; },
       grammarResults: function () { return S.events.filter(function (e) { return e.type === 'gpractice'; }).map(function (e) { return e.data; }); },
       grammarLevel: function () { return L.grammar.levelFor(api.grammarResults()); },
       mistakePairs: function () { var m = {}; S.events.forEach(function (e) { if (e.type === 'grammar') (e.data.pairs || []).forEach(function (p) { var k = p.wrong + '>' + p.right, x = m[k] || (m[k] = { wrong: p.wrong, right: p.right, why: p.why, count: 0, t: 0 }); x.count++; x.t = Math.max(x.t, e.t); }); }); return Object.keys(m).map(function (k) { return m[k]; }); },

@@ -6,7 +6,13 @@
 (function (g) {
   'use strict';
   var L = g.VocaLab = g.VocaLab || {};
-  var MODEL = { id: 'robg/speako-phoneme-recognizer', mb: 355, dtype: 'q8', license: 'base model Apache-2.0 (ONNX export licence unverified)' };
+  var MODELS = {
+    q8: { id: 'robg/speako-phoneme-recognizer', mb: 355, dtype: 'q8', license: 'base model Apache-2.0 (ONNX export licence unverified)' },
+    /* engclaw (GPL, README) reports that int8 changed a wav2vec2 phone recogniser's output too much and runs fp32 instead.
+       Whether this repo publishes fp32 files, and their size, is NOT verified: the ~1200 MB figure is an estimate. */
+    fp32: { id: 'robg/speako-phoneme-recognizer', mb: 1200, dtype: 'fp32', license: 'as above; fp32 availability and size unverified (estimate)' }
+  };
+  var MODEL = MODELS.q8;
   var CDNS = ['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3', 'https://unpkg.com/@huggingface/transformers@3'];
   var state = { status: 'idle', pct: 0, msg: '', pipe: null }, subs = [];
   function set(status, msg, pct) { state.status = status; state.msg = msg || ''; if (pct != null) state.pct = pct; subs.forEach(function (f) { try { f(state); } catch (e) { /* ignore */ } }); }
@@ -17,6 +23,8 @@
     throw last || new Error('could not load the Transformers.js library');
   }
   var loading = null;
+  /** choose 'q8' (smaller, may be less accurate) or 'fp32' (larger, closer to the original model). Resets a loaded model. */
+  function configure(key) { if (!MODELS[key]) return false; MODEL = MODELS[key]; L.phonerec.MODEL = MODEL; state.pipe = null; loading = null; set('idle', '', 0); return true; }
   function load() {
     if (state.pipe) return Promise.resolve(state.pipe);
     if (loading) return loading;
@@ -40,6 +48,6 @@
     var parsed = L.phoneme.parseIPA(text);
     return { ipa: text, words: parsed.words, flat: [].concat.apply([], parsed.words), unknown: parsed.unknown };
   }
-  L.phonerec = { MODEL: MODEL, state: state, load: load, recognise: recognise, on: function (f) { subs.push(f); }, _setPipe: function (p) { state.pipe = p; set('ready', 'ready', 100); } };
+  L.phonerec = { MODEL: MODEL, MODELS: MODELS, configure: configure, state: state, load: load, recognise: recognise, on: function (f) { subs.push(f); }, _setPipe: function (p) { state.pipe = p; set('ready', 'ready', 100); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

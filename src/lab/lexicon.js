@@ -31,7 +31,21 @@
   delete RAW.very_;
   var map = {};
   Object.keys(RAW).forEach(function (w) { map[w] = RAW[w].split(' '); });
+  var VALID = { AA: 1, AE: 1, AH: 1, AO: 1, AW: 1, AY: 1, B: 1, CH: 1, D: 1, DH: 1, EH: 1, ER: 1, EY: 1, F: 1, G: 1, HH: 1, IH: 1, IY: 1, JH: 1, K: 1, L: 1, M: 1, N: 1, NG: 1, OW: 1, OY: 1, P: 1, R: 1, S: 1, SH: 1, T: 1, TH: 1, UH: 1, UW: 1, V: 1, W: 1, Y: 1, Z: 1, ZH: 1 };
+  /** Import a CMUdict-format file ("WORD  P H1 ..."; comments start ";;;"; variants "WORD(2)" are ignored). Returns {added, skipped}. */
+  function load(text) {
+    var added = 0, skipped = 0;
+    String(text || '').split(/\r?\n/).forEach(function (ln) {
+      if (!ln || ln.indexOf(';;;') === 0) return;
+      var parts = ln.trim().split(/\s+/), w = (parts.shift() || '').toLowerCase();
+      if (!w || /\(\d+\)$/.test(w)) return;
+      if (!/^[a-z'.-]+$/.test(w) || !parts.length || !parts.every(function (c) { return VALID[c.replace(/[012]$/, '')]; })) { skipped++; return; }
+      if (!map[w]) { map[w] = parts; added++; }
+    });
+    L.lexicon.size = Object.keys(map).length; return { added: added, skipped: skipped };
+  }
   L.lexicon = {
+    load: load,
     size: Object.keys(map).length,
     get: function (w) { var e = map[String(w).toLowerCase()]; return e ? e.slice() : null; },
     has: function (w) { return !!map[String(w).toLowerCase()]; },
