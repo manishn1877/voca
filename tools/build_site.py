@@ -15,6 +15,7 @@ SRC_HTML = ROOT / 'site' / 'index.html'
 
 # (start marker, end marker (kept), replacement file).  Region = [start, end)
 MODULES = [
+    ('/* Offline English analyzer: works with no API key.', '</script>\n<script>\n/* Drill content for Voca.', 'src/analyzer.js'),
     ('/* VocaWhisper: OpenAI Whisper running inside the browser', '/* chat underlines + correct icon', 'src/whisper.js'),
 ]
 
@@ -70,7 +71,7 @@ PATCHES = [
 STYLES = ['src/mobile.css', 'src/lab/lab.css']
 
 # Practice Lab: UMD scripts (also loaded directly by tests/lab) appended just before </body>, in dependency order
-LAB_SCRIPTS = ['lexicon', 'srs', 'phoneme', 'speaking', 'listening', 'grammar', 'prosody', 'profile', 'phonerec', 'ui']
+LAB_SCRIPTS = ['lexicon', 'srs', 'phoneme', 'speaking', 'listening', 'grammar', 'patterns', 'textvocab', 'prosody', 'profile', 'phonerec', 'ui']
 
 def once(text, needle, what):
     n = text.count(needle)

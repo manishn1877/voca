@@ -65,7 +65,7 @@
   }
 
   /* ---------- shell ---------- */
-  var VIEWS = [['today', 'Today'], ['words', 'Words'], ['review', 'Review'], ['pron', 'Pronounce'], ['listen', 'Listen'], ['grammar', 'Grammar'], ['speak', 'Speak check'], ['progress', 'Progress']];
+  var VIEWS = [['today', 'Today'], ['words', 'Words'], ['review', 'Review'], ['pron', 'Pronounce'], ['listen', 'Listen'], ['grammar', 'Grammar'], ['speak', 'Speak check'], ['text', 'My text'], ['progress', 'Progress']];
   function shell() {
     root.textContent = '';
     var nav = h('div', { class: 'lab-nav', role: 'tablist', 'aria-label': 'Practice Lab sections' });
@@ -75,10 +75,21 @@
     render();
   }
   function go(v, keep) { view = v; if (!keep) cur = {}; try { g.speechSynthesis && g.speechSynthesis.cancel(); } catch (e) { /* ignore */ } shell(); }
-  function render() { var b = $('#labBody'); b.textContent = ''; ({ today: vToday, words: vWords, review: vReview, pron: vPron, listen: vListen, grammar: vGrammar, speak: vSpeak, progress: vProgress })[view](b); }
+  function render() { var b = $('#labBody'); b.textContent = ''; ({ today: vToday, words: vWords, review: vReview, pron: vPron, listen: vListen, grammar: vGrammar, speak: vSpeak, text: vText, progress: vProgress })[view](b); }
   var card = function (title) { var c = h('section', { class: 'lab-card' }); if (title) c.appendChild(h('h3', null, title)); for (var i = 1; i < arguments.length; i++) if (arguments[i]) c.appendChild(arguments[i]); return c; };
   var btn = function (t, f, cls) { return h('button', { type: 'button', class: 'lab-btn ' + (cls || ''), onclick: f }, t); };
   var field = function (label, input) { return h('label', { class: 'lab-field' }, h('span', null, label), input); };
+
+  /* ---------- IndexedDB: imported pronunciation dictionary (too big for localStorage) ---------- */
+  function idb(mode, fn) {
+    return new Promise(function (res, rej) {
+      if (!g.indexedDB) return rej(new Error('IndexedDB unavailable'));
+      var r = g.indexedDB.open('voca-lab', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+      r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () { var tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = function () { res(q && q.result); }; tx.onerror = function () { rej(tx.error); }; };
+    });
+  }
+  function restoreLexicon() { return idb('readonly', function (s) { return s.get('cmudict'); }).then(function (t) { if (t) L.lexicon.load(t); return !!t; }, function () { return false; }); }
 
   /* ---------- Today ---------- */
   function vToday(b) {
@@ -93,6 +104,11 @@
     b.appendChild(card('Pronunciation scoring model', h('p', null, m.status === 'ready' ? 'Loaded. Pronunciation is compared sound by sound against what the model hears in your audio.' : 'Not loaded. Without it, Voca will not give a pronunciation score (a transcript is not evidence of how you pronounced a word).'),
       h('small', null, L.phonerec.MODEL.id + ' · about ' + L.phonerec.MODEL.mb + ' MB one-time download · ' + L.phonerec.MODEL.license), h('br'),
       m.status === 'ready' ? null : btn(m.status === 'loading' ? m.msg : 'Download model (' + L.phonerec.MODEL.mb + ' MB)', function () { L.phonerec.load().then(function () { go('today'); }, function () { live(m.msg, true); }); }, 'primary')));
+    b.appendChild(card('Pronunciation dictionary', h('p', null, L.lexicon.size + ' words available for pronunciation scoring. The built-in list is small (hand-written seed).'),
+      h('label', { class: 'lab-btn' }, 'Import CMUdict file…', h('input', { type: 'file', accept: '.txt,.dict,text/plain', class: 'lab-hide', 'aria-label': 'Import CMUdict file', onchange: function (e) { var f = e.target.files[0]; if (!f) return; f.text().then(function (t) { var r = L.lexicon.load(t); return idb('readwrite', function (s2) { return s2.put(t, 'cmudict'); }).then(function () { live('Imported ' + r.added + ' words (' + r.skipped + ' lines skipped). Stored on this device.'); go('today'); }, function () { live('Imported ' + r.added + ' words for this session, but could not store them (storage blocked).', true); go('today'); }); }); } })),
+      h('small', { class: 'muted' }, 'Accepts the standard cmudict text format (e.g. cmudict.dict). Check the file’s licence yourself; Voca does not bundle it.')));
+    b.appendChild(card('Model precision', h('p', null, 'Standard (int8, ' + L.phonerec.MODELS.q8.mb + ' MB) is smaller. Another project reports int8 can distort a phone recogniser’s output, so a full-precision option exists.'),
+      h('div', { class: 'lab-row' }, ['q8', 'fp32'].map(function (k) { return btn(k === 'q8' ? 'Standard int8' : 'Full precision (~' + L.phonerec.MODELS.fp32.mb + ' MB, size unverified)', function () { L.phonerec.configure(k); try { g.localStorage.setItem('voca.lab.prec', k); } catch (e) { /* ignore */ } go('today'); }, L.phonerec.MODEL.dtype === (k === 'q8' ? 'q8' : 'fp32') ? 'primary' : ''); }))));
     b.appendChild(card('Your data', h('div', { class: 'lab-row' },
       btn('Export backup', function () { var a = h('a', { href: g.URL.createObjectURL(new g.Blob([store.exportJSON()], { type: 'application/json' })), download: 'voca-lab-backup.json' }); doc.body.appendChild(a); a.click(); a.remove(); }),
       h('label', { class: 'lab-btn' }, 'Import backup', h('input', { type: 'file', accept: 'application/json', class: 'lab-hide', onchange: function (e) { var f = e.target.files[0]; if (!f) return; f.text().then(function (t) { try { store.importJSON(t); go('today'); live('Backup imported.'); } catch (x) { live(x.message, true); } }); } })),
@@ -172,7 +188,8 @@
     var text = cur.text || '', input = h('input', { id: 'pText', value: text, maxlength: 200, placeholder: 'a word or short sentence', 'aria-label': 'Text to practise' });
     var drills = h('div', { class: 'lab-row' }, DRILLS.map(function (d) { return btn(d[0], function () { cur.words = d[1].split(' '); cur.text = cur.words[0]; render(); }); }));
     b.appendChild(card('Choose what to say', h('div', { class: 'lab-row' }, input, btn('Use', function () { cur.text = input.value.trim(); cur.result = null; render(); }, 'primary')), h('small', { class: 'muted' }, 'Drill sets:'), drills,
-      cur.words ? h('div', { class: 'lab-row' }, cur.words.map(function (w) { return btn(w, function () { cur.text = w; cur.result = null; render(); }, w === cur.text ? 'primary' : ''); })) : null));
+      cur.words ? h('div', { class: 'lab-row' }, cur.words.map(function (w) { return btn((store.wordPassed(w) ? '✓ ' : '') + w, function () { cur.text = w; cur.result = null; render(); }, w === cur.text ? 'primary' : ''); })) : null,
+      cur.words ? h('small', { class: 'muted' }, 'Passed ' + store.drillProgress(cur.words).passed + ' of ' + cur.words.length + ' (latest try 80%+ with no flagged sound; this threshold is my own, not calibrated).') : null));
     if (!cur.text) return;
     var toks = cur.text.toLowerCase().replace(/[^a-z'\s-]/g, ' ').split(/\s+/).filter(Boolean), known = toks.filter(L.lexicon.has), unknown = toks.filter(function (t) { return !L.lexicon.has(t); });
     var sy = h('div', { class: 'lab-syl' });
@@ -198,9 +215,12 @@
     if (!res.available) { out.appendChild(h('p', { class: 'lab-warn' }, res.message)); return; }
     out.appendChild(h('p', { class: 'big' }, res.score + '% phoneme match'));
     res.words.forEach(function (w) {
-      out.appendChild(h('div', { class: 'lab-pw' + (w.flagged ? ' flag' : '') }, h('b', null, w.word + ' ' + w.score + '%'), w.lowConfidence && w.flagged ? h('small', { class: 'muted' }, ' (very short word: may be a recogniser slip)') : null,
+      out.appendChild(h('div', { class: 'lab-pw' + (w.flagged ? ' flag' : '') }, h('b', null, w.word + ' ' + w.score + '%'), btn('🐢 hear slowly', function () { speak(w.word, { rate: 0.5 }); }), w.lowConfidence && w.flagged ? h('small', { class: 'muted' }, ' (very short word: may be a recogniser slip)') : null,
         h('div', { class: 'ph' }, w.phones.map(function (p) { return h('span', { class: 'p ' + p.status, title: p.status === 'ok' ? 'matched' : p.status === 'missing' ? 'not heard' : 'heard /' + (P.ARPA2IPA[p.heard] || '?') + '/' }, '/' + (P.ARPA2IPA[P.split(p.expected).p] || '?') + '/' + (p.status !== 'ok' && p.heard ? '→/' + (P.ARPA2IPA[p.heard] || '?') + '/' : p.status === 'missing' ? '→∅' : '')); }))));
     });
+    var bad = {}; res.words.forEach(function (w) { w.phones.forEach(function (p) { if (p.status === 'wrong' || p.status === 'missing') bad[P.split(p.expected).p] = 1; }); });
+    var sounds = Object.keys(bad);
+    if (sounds.length) out.appendChild(h('div', { class: 'lab-card' }, h('b', null, 'Work on'), sounds.map(function (sd) { var ex = P.exampleWords(sd, 3, res.words.map(function (w) { return w.word; })); return h('div', { class: 'lab-row' }, h('span', { class: 'ipa' }, '/' + P.ARPA2IPA[sd] + '/'), ex.map(function (w) { return btn('▶ ' + w, function () { speak(w, { rate: 0.7 }); }); }), ex.length ? btn('Practise these', function () { cur.words = ex; cur.text = ex[0]; render(); }) : h('small', { class: 'muted' }, 'no example words in the lexicon yet')); })));
     out.appendChild(h('small', { class: 'muted' }, 'Heard: ' + hear.ipa + (hear.unknown.length ? ' (unmapped symbols: ' + hear.unknown.join(' ') + ')' : '') + '. ' + res.note + (res.unscored.length ? ' Unscored: ' + res.unscored.join(', ') + '.' : '')));
   }
 
@@ -261,12 +281,43 @@
     out.appendChild(card('Delivery', h('ul', null, m.map(function (x) { return h('li', null, x); })), pr && pr.pitch ? h('p', { class: 'muted' }, 'Pitch range ' + pr.pitch.rangeSemitones + ' semitones' + (pr.pitch.monotone ? ' — fairly flat delivery' : '')) : null, pr ? contour(pr) : null, a.tips.length ? h('ul', null, a.tips.map(function (x) { return h('li', null, x); })) : h('p', null, 'No delivery problems stood out.')));
     if (kind === 'Interview' || kind === 'Presentation') { var st = L.speaking.structure(kind, text, a); out.appendChild(card(kind + ' structure: ' + st.passed + ' of ' + st.total, h('ul', null, st.checks.map(function (c) { return h('li', null, (c.ok ? '✓ ' : '✗ ') + c.label + (c.ok ? '' : ' — ' + c.tip)); })), h('small', { class: 'muted' }, 'These look for structure cues in your words. They cannot judge whether your content is good.'))); }
     var gr = typeof g.analyze === 'function' ? safeAnalyze(text) : null;
-    if (gr && gr.grammar && gr.grammar.length) { store.logGrammar(gr.grammar.map(function (x) { return String(x.why || x.wrong).slice(0, 70); }), gr.grammar.map(function (x) { return { wrong: x.wrong, right: x.right, why: x.why }; })); out.appendChild(card('Grammar', h('ul', null, gr.grammar.slice(0, 8).map(function (x) { return h('li', null, '“' + x.wrong + '” → “' + x.right + '” — ' + x.why); })))); }
+    var okUse = store.noteCorrectUse(text);
+    if (okUse.length) out.appendChild(card('Mistake mastered by speaking', h('p', null, 'You used the correct form of ' + okUse.length + ' earlier slip(s) in your own words. That is what counts as mastery.')));
+    if (gr && gr.grammar && gr.grammar.length) {
+      var fixes = gr.grammar.slice(0, 8); store.logGrammar(fixes.map(function (x) { return String(x.why || x.wrong).slice(0, 70); }), fixes.map(function (x) { return { wrong: x.wrong, right: x.right, why: x.why }; }));
+      var gc = card('Grammar: try to fix each one yourself first', h('small', { class: 'muted' }, 'Fixing it before you see the answer is what makes it stick.'));
+      fixes.forEach(function (x) {
+        var inp = h('input', { 'aria-label': 'Your correction of ' + x.wrong, placeholder: 'Write it correctly' }), fb = h('div'), item = { type: 'fix', answers: [L.grammar.norm(x.right)] };
+        var reveal = function (tried) { fb.textContent = ''; fb.appendChild(h('p', null, (tried === true ? 'Correct ✓ ' : tried === false ? 'Not quite. ' : '') + '→ “' + x.right + '” — ' + x.why)); };
+        gc.appendChild(h('div', { class: 'lab-word' }, h('p', null, '“' + x.wrong + '”'), h('div', { class: 'lab-row' }, inp, btn('Check', function () { if (!inp.value.trim()) { live('Type your correction first, or press Reveal.', true); return; } live(''); reveal(L.grammar.check(item, inp.value).ok); }, 'primary'), btn('Reveal', function () { reveal(null); })), fb));
+      });
+      out.appendChild(gc);
+      var rf = L.speaking.reformulate(text, fixes);
+      if (rf.applied) out.appendChild(card('Say it this way', h('p', { class: 'big' }, rf.text), btn('▶ Hear', function () { speak(rf.text); }), h('small', { class: 'muted' }, ' All ' + rf.applied + ' correction(s) applied to what you said.')));
+    }
     else if (gr) out.appendChild(card('Grammar', h('p', null, 'The grammar checker found nothing to fix. (It is rule-based and cannot catch everything.)')));
     var used = store.noteUsage(text); if (used.length) out.appendChild(card('Active vocabulary', h('p', null, 'You used saved words: ' + used.join(', ') + '. They now count toward your active vocabulary.')));
     store.logSpeaking(a);
   }
   function safeAnalyze(t) { try { return g.analyze(t, {}); } catch (e) { return null; } }
+
+  /* ---------- My text ---------- */
+  function vText(b) {
+    var ta = h('textarea', { id: 'tvText', rows: 8, 'aria-label': 'Paste an article, chapter or email', placeholder: 'Paste English text you want to read or understand…' }), out = h('div', { id: 'tvOut' });
+    var known = store.cards().filter(function (c) { var st = L.srs.status(c); return st === 'passive' || st === 'active'; }).map(function (c) { return c.id; });
+    b.appendChild(card('Learn the words of your own text', ta, h('div', { class: 'lab-row' }, btn('Analyse', function () {
+      out.textContent = ''; var t = ta.value; if (!t.trim()) { live('Paste some text first.', true); return; } live('');
+      var a = L.textvocab.analyze(t, known), pct = a.coverage;
+      out.appendChild(h('p', { class: 'big' }, pct + '% of the words are known'));
+      out.appendChild(h('div', { class: 'lab-bar', role: 'img', 'aria-label': pct + ' percent known' }, h('i', { style: 'width:' + Math.min(100, pct) + '%' })));
+      out.appendChild(h('p', null, a.ready ? 'Ready to read: you know about 95% or more, a common rule of thumb for comfortable reading.' : 'Not yet comfortable: learning the words below raises this. (Rule of thumb: about 95% known; guidance, not a measurement of you.)'));
+      out.appendChild(h('small', { class: 'muted' }, 'Known = very common words + words you have reviewed successfully twice. Names at the start of a sentence may show up as candidates.'));
+      var list = h('div', { class: 'lab-list' });
+      a.candidates.slice(0, 25).forEach(function (c) { var saved = !!store.card(c.word); list.appendChild(h('article', { class: 'lab-word' }, h('div', { class: 'lab-wtop' }, h('b', null, c.word), h('span', { class: 'chip' }, '×' + c.count)), h('p', { class: 'muted' }, '“' + c.sentence + '”'), h('div', { class: 'lab-row' }, btn('Hear', function () { speak(c.word); }), saved ? h('small', null, 'saved') : btn('Add to my words', function (e) { store.addCard(c.word, { example: c.sentence }); e.target.replaceWith(h('small', null, 'saved ✓')); live('Saved “' + c.word + '” with its sentence.'); })))); });
+      out.appendChild(card('Words to learn first (' + a.unknownTypes + ' unknown, showing ' + Math.min(25, a.unknownTypes) + ')', list));
+    }, 'primary'))));
+    b.appendChild(out);
+  }
 
   /* ---------- Progress ---------- */
   function vProgress(b) {
@@ -277,13 +328,14 @@
     b.appendChild(card('Last 14 days', h('div', { class: 'lab-bars', role: 'img', 'aria-label': 'Practice activity for the last 14 days: ' + days.join(', ') }, days.map(function (n) { return h('i', { style: 'height:' + Math.max(4, Math.round(n / mx * 60)) + 'px', title: n + ' activities' }); }))));
     var ws = store.weakSounds(); b.appendChild(card('Sounds to work on', ws.length ? h('ul', null, ws.slice(0, 6).map(function (w) { return h('li', null, '/' + (P.ARPA2IPA[w.sound] || w.sound) + '/ — off ' + Math.round(w.rate * 100) + '% of ' + w.attempts + ' tries'); })) : h('p', { class: 'muted' }, 'Appears after several scored pronunciation attempts (needs the phoneme model).')));
     var rg = store.recurringGrammar(); b.appendChild(card('Recurring grammar slips', rg.length ? h('ul', null, rg.slice(0, 6).map(function (x) { return h('li', null, x.key + ' ×' + x.count); })) : h('p', { class: 'muted' }, 'Shown when the same slip appears twice or more in Speak check.')));
+    var pts = store.patterns().slice(0, 10); b.appendChild(card('Mistake memory', pts.length ? h('ul', null, pts.map(function (p) { return h('li', null, '“' + p.wrong + '” → “' + p.right + '” — ' + p.state + (p.seen > 1 ? ' (seen ×' + p.seen + ')' : '')); })) : h('p', { class: 'muted' }, 'Corrections from Speak check are remembered here. A slip is “mastered” only after you use the right form in your own speech.')));
     var v = r.vocabulary; b.appendChild(card('Vocabulary', h('p', null, v.total + ' saved · ' + v.active + ' used actively · ' + v.passive + ' recognised only · ' + v.learning + ' learning · ' + v.new + ' new · ' + v.due + ' due'), v.atRisk.length ? h('p', null, 'Fading: ' + v.atRisk.map(function (x) { return x.id; }).join(', ')) : null));
   }
 
   function mount() {
     var tab = doc.getElementById('tab-lab'); if (!tab || tab.dataset.ready) return;
     tab.dataset.ready = '1'; root = tab; var ls = null; try { ls = g.localStorage; ls.getItem('x'); } catch (e) { ls = null; }
-    store = L.profile.create(ls || null);
+    store = L.profile.create(ls || null); restoreLexicon(); try { var pk = ls && ls.getItem('voca.lab.prec'); if (pk) L.phonerec.configure(pk); } catch (e) { /* ignore */ }
     L.store = store; shell();
     if (!ls) live('Browser storage is blocked, so progress will be lost when you close this page.', true);
     new g.MutationObserver(function () { if (tab.classList.contains('on')) { var b = $('#labBody'); if (b && (view === 'today' || view === 'progress')) render(); } }).observe(tab, { attributes: true, attributeFilter: ['class'] });

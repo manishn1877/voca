@@ -36,8 +36,8 @@ const sub = (page, name) => page.click(`.lab-nav button:text-is("${name}")`);
 test('Lab tab opens, shows all sections, no script errors', { skip: S }, async () => {
   const { ctx, page, errors } = await open(); await lab(page);
   assert.equal(await page.locator('#tab-lab').isVisible(), true);
-  assert.deepEqual(await page.locator('.lab-nav button').allTextContents(), ['Today', 'Words', 'Review', 'Pronounce', 'Listen', 'Grammar', 'Speak check', 'Progress']);
-  assert.equal(await page.locator('.lab-nav [role=tab]').count(), 8);
+  assert.deepEqual(await page.locator('.lab-nav button').allTextContents(), ['Today', 'Words', 'Review', 'Pronounce', 'Listen', 'Grammar', 'Speak check', 'My text', 'Progress']);
+  assert.equal(await page.locator('.lab-nav [role=tab]').count(), 9);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -116,6 +116,38 @@ test('Speak check: interview structure cues are listed', { skip: S }, async () =
   const { ctx, page } = await open(); await lab(page); await sub(page, 'Speak check');
   await page.fill('#sPaste', 'I like teamwork.'); await page.click('button:text-is("Check text")');
   assert.match(await page.locator('#sOut').innerText(), /Interview structure: \d of \d/); assert.match(await page.locator('#sOut').innerText(), /✗ Result/); await ctx.close();
+});
+
+test('My text: coverage is shown and a candidate word can be saved with its sentence', { skip: S }, async () => {
+  const { ctx, page, errors } = await open(); await lab(page); await sub(page, 'My text');
+  await page.fill('#tvText', 'The harbour was quiet. A relentless wind pushed the boats. The relentless wind did not stop.'); await page.click('button:text-is("Analyse")');
+  assert.match(await page.locator('#tvOut').innerText(), /% of the words are known/); assert.match(await page.locator('#tvOut .lab-word').first().innerText(), /relentless/);
+  await page.locator('#tvOut button:text-is("Add to my words")').first().click(); await sub(page, 'Words');
+  assert.match(await page.locator('.lab-word').first().innerText(), /relentless/); assert.match(await page.locator('.lab-word').first().innerText(), /relentless wind/); assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('Speak check: you must be able to try a fix before revealing; mistake memory records it; reformulation shown', { skip: S }, async () => {
+  const { ctx, page, errors } = await open(); await lab(page); await sub(page, 'Speak check');
+  await page.fill('#sPaste', 'He go to office yesterday and she have a lots of friends.'); await page.click('button:text-is("Check text")');
+  assert.match(await page.locator('#sOut').innerText(), /try to fix each one yourself first/);
+  await page.locator('#sOut input[aria-label^="Your correction"]').first().fill('zzz'); await page.locator('#sOut button:text-is("Check")').first().click();
+  assert.match(await page.locator('#sOut').innerText(), /Not quite/);
+  await page.locator('#sOut button:text-is("Reveal")').nth(1).click(); assert.match(await page.locator('#sOut').innerText(), /→ “/);
+  assert.match(await page.locator('#sOut').innerText(), /Say it this way/);
+  await sub(page, 'Progress'); assert.match(await page.locator('#labBody').innerText(), /Mistake memory[\s\S]*detected/); assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('Pronounce: wrong sound shows "Work on" example words and drill progress; dictionary import makes a new word scoreable (stubbed recogniser)', { skip: S }, async () => {
+  const { ctx, page, errors } = await open(); await lab(page); await sub(page, 'Today');
+  await page.setInputFiles('input[aria-label="Import CMUdict file"]', { name: 'cmu.txt', mimeType: 'text/plain', buffer: Buffer.from('QUOKKA  K W AA1 K AH0\n') });
+  await page.waitForFunction(() => /Imported 1 words/.test(document.getElementById('labLive').textContent) || /1 words? /.test(document.body.innerText) || VocaLab.lexicon.has('quokka'));
+  await page.evaluate(() => VocaLab.phonerec._setPipe(async () => ({ text: 'sɪŋk' }))); await sub(page, 'Pronounce');
+  await page.fill('#pText', 'think'); await page.click('button:text-is("Use")'); await page.click('button.rec'); await page.waitForSelector('button.rec:text("Stop")'); await page.waitForTimeout(2200); await page.click('button.rec');
+  await page.waitForSelector('.lab-pw', { timeout: 15000 });
+  assert.match(await page.locator('#pOut').innerText(), /Work on[\s\S]*\/θ\//); assert.ok((await page.locator('#pOut button:text("▶ ")').count()) >= 1);
+  assert.equal(await page.evaluate(() => VocaLab.lexicon.has('quokka')), true);
+  await page.reload(); await page.waitForSelector('#tabs button[data-tab="lab"]'); await page.waitForFunction(() => VocaLab.lexicon.has('quokka'), null, { timeout: 8000 });  // persisted in IndexedDB
+  assert.deepEqual(errors, []); await ctx.close();
 });
 
 test('OFFLINE: after one visit the app and the Lab work with no network, and saved words are still there', { skip: S }, async () => {
