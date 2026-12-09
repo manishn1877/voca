@@ -68,7 +68,7 @@ PATCHES = [
 ]
 
 # CSS files injected as the LAST <style> in <head> so they win the cascade
-STYLES = ['src/mobile.css', 'src/lab/lab.css']
+STYLES = ['src/lab/lab.css', 'src/mobile.css']
 
 # Practice Lab: UMD scripts (also loaded directly by tests/lab) appended just before </body>, in dependency order
 LAB_SCRIPTS = ['lexicon', 'srs', 'phoneme', 'speaking', 'listening', 'grammar', 'patterns', 'textvocab', 'prosody', 'profile', 'phonerec', 'ui']

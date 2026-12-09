@@ -7,3 +7,6 @@ _site/
 test-results/
 playwright-report/
 dist-apk/
+
+# Generated website build output
+dist/
