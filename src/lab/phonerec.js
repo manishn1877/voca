@@ -6,11 +6,12 @@
 (function (g) {
   'use strict';
   var L = g.VocaLab = g.VocaLab || {};
+  /* Verified on the model card (Hugging Face, read for this project): the repository publishes ONE ONNX file,
+     onnx/model_quantized.onnx (~355 MB; int8 only on MatMul layers, convolutional feature extractor stays fp32).
+     There is no fp32 file, so no "full precision" option is offered. You can point to another Transformers.js-compatible
+     phoneme model in Lab > Today > Advanced (id + dtype); that is your responsibility to check. */
   var MODELS = {
-    q8: { id: 'robg/speako-phoneme-recognizer', mb: 355, dtype: 'q8', license: 'base model Apache-2.0 (ONNX export licence unverified)' },
-    /* engclaw (GPL, README) reports that int8 changed a wav2vec2 phone recogniser's output too much and runs fp32 instead.
-       Whether this repo publishes fp32 files, and their size, is NOT verified: the ~1200 MB figure is an estimate. */
-    fp32: { id: 'robg/speako-phoneme-recognizer', mb: 1200, dtype: 'fp32', license: 'as above; fp32 availability and size unverified (estimate)' }
+    q8: { id: 'robg/speako-phoneme-recognizer', mb: 355, dtype: 'q8', license: 'base model Apache-2.0 (ONNX export licence unverified)' }
   };
   var MODEL = MODELS.q8;
   var CDNS = ['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3', 'https://unpkg.com/@huggingface/transformers@3'];
@@ -23,8 +24,11 @@
     throw last || new Error('could not load the Transformers.js library');
   }
   var loading = null;
-  /** choose 'q8' (smaller, may be less accurate) or 'fp32' (larger, closer to the original model). Resets a loaded model. */
-  function configure(key) { if (!MODELS[key]) return false; MODEL = MODELS[key]; L.phonerec.MODEL = MODEL; state.pipe = null; loading = null; set('idle', '', 0); return true; }
+  /** configure('q8') for the default, or configure({id, dtype, mb}) for another model. Resets a loaded model. */
+  function configure(m) {
+    if (typeof m === 'string') m = MODELS[m]; if (!m || !m.id || !/^[\w.-]+\/[\w.-]+$/.test(m.id) || ['q8', 'fp32', 'fp16', 'q4'].indexOf(m.dtype) < 0) return false;
+    MODEL = { id: m.id, dtype: m.dtype, mb: m.mb || null, license: m.license || 'custom model: check its licence yourself' }; L.phonerec.MODEL = MODEL; state.pipe = null; loading = null; set('idle', '', 0); return true;
+  }
   function load() {
     if (state.pipe) return Promise.resolve(state.pipe);
     if (loading) return loading;

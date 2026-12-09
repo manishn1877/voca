@@ -64,18 +64,30 @@
     return svg;
   }
 
+  /** animated score ring (SVG): pct 0-100, label under it */
+  function ring(pct, label) {
+    var R = 36, C = 2 * Math.PI * R, ns = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(ns, 'svg'), mk = function (cls) { var c = doc.createElementNS(ns, 'circle'); c.setAttribute('cx', 44); c.setAttribute('cy', 44); c.setAttribute('r', R); c.setAttribute('class', cls); svg.appendChild(c); return c; };
+    svg.setAttribute('viewBox', '0 0 88 88'); svg.setAttribute('class', 'lab-ring'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label + ' ' + pct + ' percent');
+    mk('r-bg'); var fg = mk('r-fg'); fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C; fg.setAttribute('transform', 'rotate(-90 44 44)'); fg.classList.add(pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'low');
+    var t = doc.createElementNS(ns, 'text'); t.setAttribute('x', 44); t.setAttribute('y', 50); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'r-t'); t.textContent = pct + '%'; svg.appendChild(t);
+    g.requestAnimationFrame(function () { g.requestAnimationFrame(function () { fg.style.strokeDashoffset = C * (1 - Math.max(0, Math.min(100, pct)) / 100); }); });
+    return h('div', { class: 'lab-ringbox' }, svg, h('small', null, label));
+  }
+  var bar = function (v, max, label) { var p = max ? Math.min(100, Math.round(100 * v / max)) : 100; return h('div', { class: 'lab-bar', role: 'img', 'aria-label': label + ' ' + v + ' of ' + max }, h('i', { style: 'width:' + p + '%' })); };
+
   /* ---------- shell ---------- */
   var VIEWS = [['today', 'Today'], ['words', 'Words'], ['review', 'Review'], ['pron', 'Pronounce'], ['listen', 'Listen'], ['grammar', 'Grammar'], ['speak', 'Speak check'], ['text', 'My text'], ['progress', 'Progress']];
+  var ICON = { today: '☀️', words: '📚', review: '🔁', pron: '🗣️', listen: '👂', grammar: '✍️', speak: '🎤', text: '📄', progress: '📈' };
   function shell() {
     root.textContent = '';
     var nav = h('div', { class: 'lab-nav', role: 'tablist', 'aria-label': 'Practice Lab sections' });
-    VIEWS.forEach(function (v) { nav.appendChild(h('button', { type: 'button', role: 'tab', 'data-v': v[0], 'aria-selected': String(v[0] === view), class: v[0] === view ? 'on' : '', onclick: function () { go(v[0]); } }, v[1])); });
+    VIEWS.forEach(function (v) { nav.appendChild(h('button', { type: 'button', role: 'tab', 'data-v': v[0], 'aria-selected': String(v[0] === view), class: v[0] === view ? 'on' : '', onclick: function () { go(v[0]); } }, h('span', { class: 'ico', 'aria-hidden': 'true' }, ICON[v[0]]), h('span', { class: 'lbl' }, v[1]))); });
     root.appendChild(h('div', { class: 'lab-head' }, h('h2', null, 'Practice Lab'), h('small', null, 'Everything here is stored on this device.')));
     root.appendChild(nav); root.appendChild(h('div', { id: 'labLive', class: 'lab-live', role: 'status', 'aria-live': 'polite' })); root.appendChild(h('div', { id: 'labBody', class: 'lab-body', role: 'tabpanel' }));
     render();
   }
   function go(v, keep) { view = v; if (!keep) cur = {}; try { g.speechSynthesis && g.speechSynthesis.cancel(); } catch (e) { /* ignore */ } shell(); }
-  function render() { var b = $('#labBody'); b.textContent = ''; ({ today: vToday, words: vWords, review: vReview, pron: vPron, listen: vListen, grammar: vGrammar, speak: vSpeak, text: vText, progress: vProgress })[view](b); }
+  function render() { var b = $('#labBody'); b.textContent = ''; b.classList.remove('enter'); void b.offsetWidth; b.classList.add('enter'); var on = $('.lab-nav .on'); if (on && on.scrollIntoView) { try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { /* ignore */ } } ({ today: vToday, words: vWords, review: vReview, pron: vPron, listen: vListen, grammar: vGrammar, speak: vSpeak, text: vText, progress: vProgress })[view](b); }
   var card = function (title) { var c = h('section', { class: 'lab-card' }); if (title) c.appendChild(h('h3', null, title)); for (var i = 1; i < arguments.length; i++) if (arguments[i]) c.appendChild(arguments[i]); return c; };
   var btn = function (t, f, cls) { return h('button', { type: 'button', class: 'lab-btn ' + (cls || ''), onclick: f }, t); };
   var field = function (label, input) { return h('label', { class: 'lab-field' }, h('span', null, label), input); };
@@ -95,7 +107,7 @@
   function vToday(b) {
     var t = store.today(), n = store.nextLesson(), st = store.streak();
     b.appendChild(card('Next best step', h('p', null, n.reason), btn(n.kind === 'review' ? 'Start review' : n.kind === 'pronunciation' ? 'Practise this sound' : n.kind === 'vocabulary' ? 'Add words' : n.kind === 'grammar' ? 'See my slips' : 'Open speak check', function () { var dest = { review: 'review', pronunciation: 'pron', vocabulary: 'words', grammar: 'grammar', speaking: 'speak' }[n.kind]; if (n.kind === 'pronunciation') { cur = { words: n.words, text: n.words[0] }; go(dest, true); } else go(dest); }, 'primary')));
-    b.appendChild(card('Today', h('p', null, 'Reviews ' + t.reviews + ' / ' + t.goalReviews + '  ·  Practice sessions ' + t.practices + ' / ' + t.goalPractices + (t.done ? '  ·  goal reached ✓' : '')), h('p', null, 'Streak: ' + st + ' day' + (st === 1 ? '' : 's')),
+    b.appendChild(card('Today', h('div', { class: 'lab-streak' }, h('span', { class: 'flame', 'aria-hidden': 'true' }, st > 0 ? '🔥' : '🌱'), h('b', null, st + ' day' + (st === 1 ? '' : 's')), h('small', null, st > 0 ? 'streak' : 'start one today')), h('p', null, 'Reviews ' + t.reviews + ' / ' + t.goalReviews + (t.done ? '  ·  goal reached ✓' : '')), bar(t.reviews, t.goalReviews, 'Reviews'), h('p', null, 'Practice sessions ' + t.practices + ' / ' + t.goalPractices), bar(t.practices, t.goalPractices, 'Practice sessions'),
       h('div', { class: 'lab-row' }, field('Daily reviews', h('input', { type: 'number', min: 0, max: 200, value: store.state().goals.reviews, id: 'gRev' })), field('Daily practice sessions', h('input', { type: 'number', min: 0, max: 50, value: store.state().goals.practices, id: 'gPrac' })),
         btn('Save goals', function () { store.setGoals({ reviews: +$('#gRev').value, practices: +$('#gPrac').value }); go('today'); }))));
     b.appendChild(card('Accent for reference audio and IPA', h('div', { class: 'lab-row' }, ['us', 'uk'].map(function (v) { return btn(v === 'us' ? 'American' : 'British', function () { store.setVariant(v); go('today'); }, variant() === v ? 'primary' : ''); })),
@@ -107,8 +119,10 @@
     b.appendChild(card('Pronunciation dictionary', h('p', null, L.lexicon.size + ' words available for pronunciation scoring. The built-in list is small (hand-written seed).'),
       h('label', { class: 'lab-btn' }, 'Import CMUdict file…', h('input', { type: 'file', accept: '.txt,.dict,text/plain', class: 'lab-hide', 'aria-label': 'Import CMUdict file', onchange: function (e) { var f = e.target.files[0]; if (!f) return; f.text().then(function (t) { var r = L.lexicon.load(t); return idb('readwrite', function (s2) { return s2.put(t, 'cmudict'); }).then(function () { live('Imported ' + r.added + ' words (' + r.skipped + ' lines skipped). Stored on this device.'); go('today'); }, function () { live('Imported ' + r.added + ' words for this session, but could not store them (storage blocked).', true); go('today'); }); }); } })),
       h('small', { class: 'muted' }, 'Accepts the standard cmudict text format (e.g. cmudict.dict). Check the file’s licence yourself; Voca does not bundle it.')));
-    b.appendChild(card('Model precision', h('p', null, 'Standard (int8, ' + L.phonerec.MODELS.q8.mb + ' MB) is smaller. Another project reports int8 can distort a phone recogniser’s output, so a full-precision option exists.'),
-      h('div', { class: 'lab-row' }, ['q8', 'fp32'].map(function (k) { return btn(k === 'q8' ? 'Standard int8' : 'Full precision (~' + L.phonerec.MODELS.fp32.mb + ' MB, size unverified)', function () { L.phonerec.configure(k); try { g.localStorage.setItem('voca.lab.prec', k); } catch (e) { /* ignore */ } go('today'); }, L.phonerec.MODEL.dtype === (k === 'q8' ? 'q8' : 'fp32') ? 'primary' : ''); }))));
+    var mid = h('input', { id: 'mId', value: L.phonerec.MODEL.id, 'aria-label': 'Model repository id', spellcheck: 'false' }), mdt = h('select', { id: 'mDt', 'aria-label': 'Model data type' }, ['q8', 'fp32', 'fp16', 'q4'].map(function (d) { return h('option', { value: d, selected: d === L.phonerec.MODEL.dtype }, d); }));
+    b.appendChild(card('Advanced: model', h('p', null, 'The default model publishes a single int8 file (' + L.phonerec.MODEL.mb + ' MB); there is no full-precision version of it. To try another Transformers.js phoneme model, enter its Hugging Face id and data type. Check its licence and accuracy yourself.'),
+      h('div', { class: 'lab-row' }, mid, mdt, btn('Use this model', function () { if (L.phonerec.configure({ id: mid.value.trim(), dtype: mdt.value })) { try { g.localStorage.setItem('voca.lab.model', JSON.stringify({ id: mid.value.trim(), dtype: mdt.value })); } catch (e) { /* ignore */ } live('Model set. Download it from the card above.'); go('today'); } else live('That is not a valid model id (expected owner/name).', true); }),
+        btn('Reset to default', function () { L.phonerec.configure('q8'); try { g.localStorage.removeItem('voca.lab.model'); } catch (e) { /* ignore */ } go('today'); }))));
     b.appendChild(card('Your data', h('div', { class: 'lab-row' },
       btn('Export backup', function () { var a = h('a', { href: g.URL.createObjectURL(new g.Blob([store.exportJSON()], { type: 'application/json' })), download: 'voca-lab-backup.json' }); doc.body.appendChild(a); a.click(); a.remove(); }),
       h('label', { class: 'lab-btn' }, 'Import backup', h('input', { type: 'file', accept: 'application/json', class: 'lab-hide', onchange: function (e) { var f = e.target.files[0]; if (!f) return; f.text().then(function (t) { try { store.importJSON(t); go('today'); live('Backup imported.'); } catch (x) { live(x.message, true); } }); } })),
@@ -213,7 +227,7 @@
   }
   function drawAssessment(out, res, hear) {
     if (!res.available) { out.appendChild(h('p', { class: 'lab-warn' }, res.message)); return; }
-    out.appendChild(h('p', { class: 'big' }, res.score + '% phoneme match'));
+    out.appendChild(ring(res.score, 'phoneme match'));
     res.words.forEach(function (w) {
       out.appendChild(h('div', { class: 'lab-pw' + (w.flagged ? ' flag' : '') }, h('b', null, w.word + ' ' + w.score + '%'), btn('🐢 hear slowly', function () { speak(w.word, { rate: 0.5 }); }), w.lowConfidence && w.flagged ? h('small', { class: 'muted' }, ' (very short word: may be a recogniser slip)') : null,
         h('div', { class: 'ph' }, w.phones.map(function (p) { return h('span', { class: 'p ' + p.status, title: p.status === 'ok' ? 'matched' : p.status === 'missing' ? 'not heard' : 'heard /' + (P.ARPA2IPA[p.heard] || '?') + '/' }, '/' + (P.ARPA2IPA[P.split(p.expected).p] || '?') + '/' + (p.status !== 'ok' && p.heard ? '→/' + (P.ARPA2IPA[p.heard] || '?') + '/' : p.status === 'missing' ? '→∅' : '')); }))));
@@ -239,7 +253,7 @@
   function showCompare(out, target, heard, kind, keep) {
     if (!keep) out.textContent = ''; if (!heard.trim()) { live('Nothing to compare yet.', true); return; } live('');
     var r = L.listening.compare(target, heard); store.logListening(r.score, kind);
-    out.appendChild(h('p', { class: 'big' }, r.score + '%' + (r.ok ? ' — perfect' : '')));
+    out.appendChild(ring(r.score, r.ok ? 'perfect' : 'match'));
     out.appendChild(h('p', { class: 'lab-diff' }, r.ops.map(function (o) { return h('span', { class: 'd ' + o.t }, o.t === 'ok' ? o.target : o.t === 'wrong' ? o.heard + ' (→ ' + o.target + ')' : o.t === 'missing' ? '[' + o.target + ' missing]' : '+' + o.heard); }).reduce(function (a, x) { return a.concat([x, ' ']); }, [])));
     var c = L.listening.confusions(r.ops).filter(function (x) { return x.homophone; }); if (c.length) out.appendChild(h('p', { class: 'muted' }, 'Sound-alike words: ' + c.map(function (x) { return x.heard + '/' + x.target; }).join(', ') + '. Context decides which one fits.'));
     if (kind === 'repetition') out.appendChild(h('small', { class: 'muted' }, 'This compares the words a speech recogniser produced, so it tells you whether you were understood, not how your sounds were pronounced.'));
@@ -335,7 +349,7 @@
   function mount() {
     var tab = doc.getElementById('tab-lab'); if (!tab || tab.dataset.ready) return;
     tab.dataset.ready = '1'; root = tab; var ls = null; try { ls = g.localStorage; ls.getItem('x'); } catch (e) { ls = null; }
-    store = L.profile.create(ls || null); restoreLexicon(); try { var pk = ls && ls.getItem('voca.lab.prec'); if (pk) L.phonerec.configure(pk); } catch (e) { /* ignore */ }
+    store = L.profile.create(ls || null); restoreLexicon(); try { var pk = ls && ls.getItem('voca.lab.model'); if (pk) L.phonerec.configure(JSON.parse(pk)); } catch (e) { /* ignore */ }
     L.store = store; shell();
     if (!ls) live('Browser storage is blocked, so progress will be lost when you close this page.', true);
     new g.MutationObserver(function () { if (tab.classList.contains('on')) { var b = $('#labBody'); if (b && (view === 'today' || view === 'progress')) render(); } }).observe(tab, { attributes: true, attributeFilter: ['class'] });

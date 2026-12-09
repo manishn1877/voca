@@ -31,12 +31,12 @@ async function open(ctxOpts = {}) {
   return { ctx, page, errors };
 }
 const lab = (page) => page.click('#tabs button[data-tab="lab"]');
-const sub = (page, name) => page.click(`.lab-nav button:text-is("${name}")`);
+const sub = (page, name) => page.click(`.lab-nav button:has(.lbl:text-is("${name}"))`);
 
 test('Lab tab opens, shows all sections, no script errors', { skip: S }, async () => {
   const { ctx, page, errors } = await open(); await lab(page);
   assert.equal(await page.locator('#tab-lab').isVisible(), true);
-  assert.deepEqual(await page.locator('.lab-nav button').allTextContents(), ['Today', 'Words', 'Review', 'Pronounce', 'Listen', 'Grammar', 'Speak check', 'My text', 'Progress']);
+  assert.deepEqual(await page.locator('.lab-nav .lbl').allTextContents(), ['Today', 'Words', 'Review', 'Pronounce', 'Listen', 'Grammar', 'Speak check', 'My text', 'Progress']);
   assert.equal(await page.locator('.lab-nav [role=tab]').count(), 9);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -148,6 +148,35 @@ test('Pronounce: wrong sound shows "Work on" example words and drill progress; d
   assert.equal(await page.evaluate(() => VocaLab.lexicon.has('quokka')), true);
   await page.reload(); await page.waitForSelector('#tabs button[data-tab="lab"]'); await page.waitForFunction(() => VocaLab.lexicon.has('quokka'), null, { timeout: 8000 });  // persisted in IndexedDB
   assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('Today: streak/progress bars render; advanced model setting validates ids and is remembered', { skip: S }, async () => {
+  const { ctx, page, errors } = await open(); await lab(page);
+  assert.equal(await page.locator('.lab-streak').count(), 1); assert.equal(await page.locator('.lab-bar').count(), 2);
+  await page.fill('#mId', 'not a valid id'); await page.click('button:text-is("Use this model")'); assert.match(await page.locator('#labLive').innerText(), /not a valid model id/);
+  await page.fill('#mId', 'someone/my-phoneme-model'); await page.selectOption('#mDt', 'fp16'); await page.click('button:text-is("Use this model")');
+  assert.equal(await page.evaluate(() => VocaLab.phonerec.MODEL.id + ':' + VocaLab.phonerec.MODEL.dtype), 'someone/my-phoneme-model:fp16');
+  await page.reload(); await page.waitForSelector('#tabs button[data-tab="lab"]'); assert.equal(await page.evaluate(() => VocaLab.phonerec.MODEL.id), 'someone/my-phoneme-model');
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('score ring animates to the score; reduced-motion removes animations', { skip: S }, async () => {
+  const { ctx, page } = await open({ reducedMotion: 'reduce' }); await lab(page); await sub(page, 'Listen');
+  await page.fill('#lType', 'I would like a cup of tea, please.'); await page.click('button:text-is("Check my typing")');
+  assert.equal(await page.locator('#lOut .lab-ring').count(), 1); assert.match(await page.locator('#lOut .lab-ring').getAttribute('aria-label'), /perfect 100 percent/);
+  const anim = await page.evaluate(() => getComputedStyle(document.querySelector('.lab-body.enter > .lab-card, .lab-body > .lab-card')).animationName); assert.equal(anim, 'none'); await ctx.close();
+});
+
+test('APK scenario: the built page loaded from file:// (as the Android WebView does) works - storage, IndexedDB, microphone, recording', { skip: S }, async () => {
+  const ctx = await browser.newContext({ permissions: ['microphone'] }), page = await ctx.newPage(), errors = []; page.on('pageerror', (e) => errors.push(String(e.message || e)));
+  await ctx.route(/^https?:/, (r) => r.abort());
+  await page.goto('file://' + path.join(SITE, 'index.html'), { waitUntil: 'domcontentloaded' });
+  const go = page.locator('#wGo'); await go.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); if (await go.isVisible()) await go.click();
+  await lab(page); assert.equal(await page.evaluate(() => location.protocol + window.isSecureContext + !!navigator.mediaDevices), 'file:truetrue', 'file:// must be a secure context with mediaDevices');
+  await sub(page, 'Words'); await page.fill('#wWord', 'tenacious'); await page.click('button:text-is("Save word")'); assert.match(await page.locator('.lab-word').first().innerText(), /tenacious/);
+  assert.equal(await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('probe', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(true); r.onerror = () => res(false); })), true);
+  await sub(page, 'Pronounce'); await page.fill('#pText', 'think'); await page.click('button:text-is("Use")'); await page.click('button.rec'); await page.waitForSelector('button.rec:text("Stop")', { timeout: 10000 }); await page.waitForTimeout(2000); await page.click('button.rec');
+  await page.waitForSelector('#pOut audio', { timeout: 15000 }); assert.deepEqual(errors.filter((e) => !/serviceWorker|Failed to fetch|NetworkError/i.test(e)), []); await ctx.close();
 });
 
 test('OFFLINE: after one visit the app and the Lab work with no network, and saved words are still there', { skip: S }, async () => {

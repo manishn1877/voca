@@ -13,7 +13,7 @@ Vocabulary (personal dictionary, SRS, active-vs-passive, forgotten words, quizze
 3. Verify `src/lab/lexicon.js` against CMUdict, or import CMUdict via Lab > Today (done: you supply the file).
 4. Run the jsdom and Playwright suites in CI (they could not run in the authoring sandbox; the Lab's own browser tests do run).
 5. Keep splitting `site/index.html` (analyzer done, byte-identical build). Characters, modes, drills remain inline.
-6. APK: CI scaffold exists, never built; no real-device test.
+6. APK: built and structurally verified without an SDK, but **never installed on a real device**; no launcher icon. Gradle path (CI) never built.
 7. Not built on purpose: LLM "too hard/too easy" nudge and post-conversation coaching inside the Lab (the existing Speak tab has the AI partner; Lab has no LLM); fixed 1/3/7/21/60 review ladder.
 
 ## Principles

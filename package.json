@@ -6,6 +6,8 @@
   "scripts": {
     "build": "python3 tools/build_site.py",
     "test": "python3 tools/build_site.py _site && node --test tests/node/*.test.mjs tests/lab/*.test.mjs",
+    "apk": "python3 tools/build_site.py _site && python3 tools/build_apk.py && python3 tools/verify_apk.py dist-apk/voca.apk",
+    "test:apk": "python3 tests/apk/test_apk.py",
     "test:lab": "node --test tests/lab/*.test.mjs",
     "test:browser": "python3 tools/build_site.py _site && node --test tests/browser/*.test.mjs",
     "test:e2e": "python3 tools/build_site.py _site && npx --yes -p @playwright/test@1.48.2 playwright test"

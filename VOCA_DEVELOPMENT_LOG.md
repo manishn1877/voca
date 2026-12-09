@@ -18,3 +18,7 @@
 9. Implemented: patterns, textvocab, reformulation, example words, drill progress, CMUdict import (IndexedDB), fp32 option. Fixed: mastered-ordering bug (same-millisecond events), a results container that was never attached (found by browser test).
 10. Modularised: analyzer (723 lines) moved to `src/analyzer.js`; **built page byte-identical** before/after (cmp), duplicate removed from `site/index.html`.
 11. Tests: 61 unit, 16 real-browser pass.
+12. **Round 3.** Read the model card of `robg/speako-phoneme-recognizer` (live): single file `onnx/model_quantized.onnx` ~355 MB, int8 on MatMul layers only (conv feature extractor fp32), outputs IPA with spaces between words, base Apache-2.0, usage via `pipeline('automatic-speech-recognition', id, {dtype:'q8'})` - matches the adapter. **No fp32 file exists**, so the 'full precision' option from round 2 was wrong and was removed (replaced by a custom-model setting).
+13. **Model still not executed**: the sandbox cannot download 355 MB (no network). Verified only: adapter vs model-card API, parser vs the model's TIMIT-style IPA symbols (unit tests with synthetic strings).
+14. **APK built without an SDK**: `tools/build_apk.py` (AXML encoder + hand-assembled dex + v1 signing). Verified by own parser, Java jarsigner, openssl, nine corruption tests; page also tested from file:// in Chromium. Not run on Android.
+15. UX: animated rings/bars/streak, recording pulse, icon nav, safe-area, reduced motion; semantic colours fixed (theme 'mono' had greyed the ring).

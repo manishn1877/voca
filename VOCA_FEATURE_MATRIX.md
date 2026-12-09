@@ -19,7 +19,7 @@ Tests: U = unit (`tests/lab`), B = real Chromium (`tests/browser`).
 | Vocab | Vocabulary from your own text (coverage, ready-to-read, words with their sentence) | N (U,B) | needs no network; "known" = common words + words you reviewed |
 | Pron | Pronunciation dictionary import (CMUdict format, stored in IndexedDB) | N (U,B) | you supply the file; licence is yours to check |
 | Pron | "Work on" sounds with example words, hear word slowly, drill-set progress | N (B) | pass rule 80% + no flagged sound is my own, uncalibrated |
-| Pron | Full-precision model option | N (unverified) | based on engclaw's int8 finding; fp32 availability/size unverified |
+| Pron | Custom model id/dtype setting | N (B) | **no fp32 file exists for the default model** (verified on its model card); only int8 MatMul-quantised |
 | Grammar | Mistake memory lifecycle, try-to-fix before reveal, reformulation card | N (U,B) | |
 | Pron | IPA, syllables, stress marks, US/UK | N (U,B) | UK is rule-based approximation; ~150 seed words only |
 | Pron | Reference audio, slow, record/replay | N (B) | device synthetic voice, not native recordings |
@@ -29,7 +29,9 @@ Tests: U = unit (`tests/lab`), B = real Chromium (`tests/browser`).
 | Speak | Fillers, pace, pauses, repeats, grammar | N (U,B) | pace needs recording |
 | Speak | AI partner, roleplay, debate | V (existing Speak tab) | |
 | Speak | Interview (STAR) / presentation structure | N (U,B) | keyword cues only; cannot judge content |
-| Mobile | Android APK | P (scaffold + CI, never built) | docs/ANDROID.md |
+| Mobile | Android APK (SDK-free builder) | N: built, signature + structure verified (own parser, jarsigner, 9 corruption tests); **never run on a phone** | docs/ANDROID.md |
+| Mobile | Capacitor/Gradle APK (CI) | P (never built) | |
+| UX | Animated score rings, progress bars, streak, recording pulse, icon nav, safe-area padding, reduced-motion | N (B) | |
 | Listen | Dictation, repetition, speed, homophone flags | N (U,B) | shadowing = repeat aloud; no native-audio library |
 | Grammar | Corrections with explanations | V | |
 | Grammar | Exercises from personal mistakes, tense training, sentence building, adaptive level | N (U,B) | 26 hand-written items; level 1-3 |

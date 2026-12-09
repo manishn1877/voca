@@ -20,6 +20,25 @@ No account. No mandatory API key. No payment. Your practice stays on your device
 
 Voca also contains a small **portable core** (`check`, word upgrades, `read_score`, `coach_reply`) written in Rust, Python, TypeScript and Go that all pass the same 54 test cases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Practice Lab (new)
+Open the **Lab** tab. Everything is stored on your device.
+
+| Section | What it does | Honest limits |
+|---|---|---|
+| Words | Personal dictionary (meaning, IPA, examples, synonyms, family, register, level, collections), spaced repetition, forgotten-word and passive-vs-active tracking, quiz | Optional online lookup sends one word on click |
+| Review | SM-2 style scheduling | |
+| Pronounce | IPA, syllables, stress, US/UK, slow audio, record/replay, pitch contour, **sound-by-sound scoring** | Scoring needs the optional ~355 MB phoneme model; without it you get **no score**. Not calibrated against human raters. ~150-word seed lexicon (import CMUdict to extend) |
+| Listen | Dictation and repeat-aloud with word-level comparison | Voices are your device's synthetic voices |
+| Grammar | Graded exercises, drills from your own mistakes, mistake memory (detected, in focus, improving, mastered by correct use), fix-before-reveal | 26 hand-written items |
+| Speak check | Fillers, pace, pauses, grammar, interview (STAR) and presentation structure cues | Keyword cues cannot judge content quality |
+| My text | Paste text: how much you know, which words to learn first | Sentence-initial names may appear as candidates |
+| Progress | Goals, streaks, weak sounds, weekly report, next best step | |
+
+Design ideas from ten open-source projects are credited in [VOCA_DEVELOPMENT_LOG.md](VOCA_DEVELOPMENT_LOG.md); no code was copied. Plans and status: [Master plan](VOCA_MASTER_PLAN.md), [Feature matrix](VOCA_FEATURE_MATRIX.md), [Test plan](VOCA_TEST_PLAN.md), [Architecture](VOCA_ARCHITECTURE.md).
+
+## Android app
+`python3 tools/build_site.py _site && python3 tools/build_apk.py` writes `dist-apk/voca.apk` with **no Android SDK needed** (it assembles the manifest, a small Dalvik program and the signature itself). `python3 tools/verify_apk.py dist-apk/voca.apk` re-checks it. It is a signed personal build (sideload it); it has **not been run on a phone by the author**. A standard Capacitor/Gradle build also exists (`mobile/`, workflow "Build Android APK"). Details: [docs/ANDROID.md](docs/ANDROID.md).
+
 ## Honest note on "pronunciation"
 
 Speech recognition tells you what a *recogniser heard*, not how well you pronounced it. Voca therefore does **not** treat recogniser confidence as a pronunciation score (it is shown only as a hint). The "pronunciation tips" are a fixed list of commonly mispronounced words matched against your transcript. A real phoneme-level assessment is not implemented. Whisper gives no confidence value at all.
@@ -39,6 +58,8 @@ python3 -m http.server 8000 -d _site
 More options (portable core CLIs, wasm build, Windows notes): [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## Tests
+`npm run test:lab` (61 unit), `npm run test:browser` (18 real-Chromium tests, fake microphone, offline), `python3 tests/apk/test_apk.py` (APK structure + corruption tests).
+
 
 ```bash
 npm install
